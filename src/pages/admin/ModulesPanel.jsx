@@ -13,7 +13,28 @@ const PARTS = [
   { slug: 'test-2', label: 'Test 2', order: 2 },
   { slug: 'final',  label: 'Final',  order: 3 },
 ]
-const COURSE_FIELDS = 'id, slug, title, subtitle, description, subject, study_level, university_id, price_egp, old_price_egp, bundle_price_egp, buy_form_url, free_revision_youtube_url, published, created_at, course_items(id, title, slug, price_egp, published, order_index)'
+const COURSE_FIELDS = 'id, slug, title, subtitle, description, icon, topics_list, subject, study_level, university_id, price_egp, old_price_egp, bundle_price_egp, buy_form_url, free_revision_youtube_url, published, created_at, course_items(id, title, slug, price_egp, published, order_index)'
+
+/* Icons to pick from on a module's store card (any emoji can be typed too). */
+const ICONS = ['📚', '🧠', '🦴', '💊', '🧪', '🔬', '🩺', '🧬', '📐', '⚙️', '⚡', '💻', '📊', '🫀']
+
+/* Topics are typed one per line and stored as a list. */
+const topicsToText = (list) => (Array.isArray(list) ? list.join('\n') : '')
+const textToTopics = (text) => text.split('\n').map(t => t.trim()).filter(Boolean)
+
+function IconPicker({ value, onChange }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <input className={`${inputCls} w-16 text-center text-lg`} value={value} onChange={e => onChange(e.target.value)} maxLength={4} />
+      {ICONS.map(ic => (
+        <button key={ic} type="button" onClick={() => onChange(ic)}
+          className={`w-9 h-9 rounded-lg text-lg border ${value === ic ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>
+          {ic}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 /* A web address for the new module, from its title: "Anatomy 2" → "anatomy-2-k3f9". */
 function makeSlug(title) {
@@ -30,6 +51,7 @@ export default function ModulesPanel() {
   const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState('all')
   const [adding, setAdding] = useState(false)
+  const [addingBundle, setAddingBundle] = useState(false)
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
@@ -89,17 +111,37 @@ export default function ModulesPanel() {
           )))}
         </select>
         <span className="text-xs text-gray-400">Changes show in the store the next time a student opens the site.</span>
-        {!adding && (
-          <button type="button" onClick={() => { setNotice(''); setAdding(true) }}
-            className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90"
-            style={{ background: '#0047AB' }}>
-            <Plus className="w-4 h-4" /> Add module
-          </button>
+        {!adding && !addingBundle && (
+          <span className="ml-auto flex flex-wrap gap-2">
+            <button type="button" onClick={() => { setNotice(''); setAdding(true) }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90"
+              style={{ background: '#0047AB' }}>
+              <Plus className="w-4 h-4" /> Add module
+            </button>
+            <button type="button" onClick={() => { setNotice(''); setAddingBundle(true) }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border border-blue-200 text-blue-800 bg-white hover:bg-blue-50">
+              <Package className="w-4 h-4" /> Add bundle
+            </button>
+          </span>
         )}
       </div>
 
-      {notice && !adding && (
+      {notice && !adding && !addingBundle && (
         <p className="text-sm rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5">{notice}</p>
+      )}
+
+      {addingBundle && (
+        <NewBundleForm
+          defaultLevel={filter !== 'all' ? filter : ''}
+          courses={courses}
+          onCancel={() => setAddingBundle(false)}
+          onCreated={(bundle, problem) => {
+            setNotice(problem || `"${bundle.name}" was added${bundle.published ? ' and is now in the store' : ', hidden for now'}.`)
+            setBundles(bs => [...bs, bundle])
+            setFilter(`${bundle.subject}/${bundle.study_level}`)
+            setAddingBundle(false)
+          }}
+        />
       )}
 
       {adding && (
@@ -152,6 +194,8 @@ function CourseRow({ course }) {
     buyUrl: course.buy_form_url || '',
     youtube: course.free_revision_youtube_url || '',
     description: course.description || '',
+    icon: course.icon || '',
+    topics: topicsToText(course.topics_list),
     published: !!course.published,
   })
   const [state, run, fail] = useSave()
@@ -175,6 +219,8 @@ function CourseRow({ course }) {
       buy_form_url: form.buyUrl.trim() || null,
       free_revision_youtube_url: form.youtube.trim() || null,
       description: form.description.trim() || null,
+      icon: form.icon.trim() || null,
+      topics_list: textToTopics(form.topics),
       published: form.published,
     }).eq('id', course.id).select('id'))
   }
@@ -216,6 +262,12 @@ function CourseRow({ course }) {
           <Field label="Short description (shown on the store card)">
             <textarea className={inputCls} rows={2} value={form.description} onChange={set('description')} />
           </Field>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Field label="Icon on the store card"><IconPicker value={form.icon} onChange={v => setForm(f => ({ ...f, icon: v }))} /></Field>
+            <Field label="Topics, one per line (the card shows the first four)">
+              <textarea className={inputCls} rows={4} value={form.topics} onChange={set('topics')} />
+            </Field>
+          </div>
           <div className="flex flex-wrap items-center gap-4">
             <Toggle checked={form.published} onChange={v => setForm(f => ({ ...f, published: v }))} label={form.published ? 'Shown in the store' : 'Hidden from the store'} />
             <SaveButton state={state} onClick={save} label="Save module" />
@@ -334,7 +386,7 @@ function AddPartRow({ courseId, options, onAdded }) {
    and whether students can see it yet. */
 function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
   const [form, setForm] = useState({
-    level: defaultLevel, title: '', subtitle: '', description: '',
+    level: defaultLevel, title: '', subtitle: '', description: '', icon: '📚', topics: '',
     price: '', oldPrice: '', bundlePrice: '', buyUrl: '', published: true,
   })
   const [parts, setParts] = useState(PARTS.map(p => ({ ...p, include: true, title: p.label, price: '' })))
@@ -364,6 +416,8 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
         title: form.title.trim(),
         subtitle: form.subtitle.trim() || null,
         description: form.description.trim() || null,
+        icon: form.icon.trim() || null,
+        topics_list: textToTopics(form.topics),
         subject,
         study_level: studyLevel,
         university_id: universityId,
@@ -425,6 +479,12 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
         <Field label="Short description (shown on the store card)">
           <textarea className={inputCls} rows={2} value={form.description} onChange={set('description')} />
         </Field>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Field label="Icon on the store card"><IconPicker value={form.icon} onChange={v => setForm(f => ({ ...f, icon: v }))} /></Field>
+          <Field label="Topics, one per line (the card shows the first four)">
+            <textarea className={inputCls} rows={4} value={form.topics} onChange={set('topics')} />
+          </Field>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <Field label="Price (EGP)"><input className={inputCls} value={form.price} onChange={set('price')} inputMode="numeric" /></Field>
           <Field label="Old price, shown crossed out (EGP)"><input className={inputCls} value={form.oldPrice} onChange={set('oldPrice')} inputMode="numeric" /></Field>
@@ -448,6 +508,117 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
         <div className="flex flex-wrap items-center gap-4 pt-2">
           <Toggle checked={form.published} onChange={v => setForm(f => ({ ...f, published: v }))} label={form.published ? 'Show in the store now' : 'Keep hidden for now'} />
           <SaveButton state={state} onClick={create} label="Add module" />
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
+/* A brand-new bundle: pick the level, then the whole modules or single
+   tests and finals it includes, its name, its price and whether it shows. */
+function NewBundleForm({ defaultLevel, courses, onCancel, onCreated }) {
+  const [level, setLevel] = useState(defaultLevel)
+  const [name, setName] = useState('')
+  const [price, setPrice] = useState('')
+  const [published, setPublished] = useState(true)
+  const [picked, setPicked] = useState({})   // "courseId" or "courseId/itemId" → true
+  const [state, run, fail] = useSave()
+
+  const levelCourses = courses.filter(c => `${c.subject}/${c.study_level}` === level)
+  const toggle = (key) => setPicked(p => ({ ...p, [key]: !p[key] }))
+
+  const parts = []
+  levelCourses.forEach(c => {
+    if (picked[c.id]) parts.push({ course: c, item: null })
+    ;(c.course_items || []).forEach(it => { if (picked[`${c.id}/${it.id}`] && !picked[c.id]) parts.push({ course: c, item: it }) })
+  })
+  const normalPrice = parts.reduce((sum, p) => sum + Number(
+    p.item ? (p.item.price_egp || 0) : (p.course.bundle_price_egp || p.course.price_egp || 0)), 0)
+
+  async function create() {
+    if (!level) return fail('Pick the level.')
+    if (!name.trim()) return fail('Add a bundle name.')
+    const pr = toPrice(price)
+    if (pr === null || Number.isNaN(pr)) return fail('Add the bundle price as a whole number.')
+    if (parts.length < 2) return fail('Pick at least two modules or tests.')
+    const [subject, studyLevel] = level.split('/')
+
+    let created = null
+    const ok = await run(async () => {
+      // Save it hidden first, add what it includes, then show it.
+      const b = await supabase.from('bundles').insert({
+        name: name.trim(), subject, study_level: studyLevel, price_egp: pr, published: false,
+      }).select('id, name, subject, study_level, price_egp, published')
+      if (b.error || !b.data?.length) return b
+      const row = b.data[0]
+      const comp = await supabase.from('bundle_components').insert(parts.map(p => ({
+        bundle_id: row.id, course_id: p.course.id, item_id: p.item ? p.item.id : null,
+      }))).select('id')
+      if (comp.error) {
+        created = row
+        return { error: new Error(`The bundle was saved but hidden, and its modules were not added: ${comp.error.message}`) }
+      }
+      if (published) {
+        const u = await supabase.from('bundles').update({ published: true }).eq('id', row.id).select('id')
+        if (u.error || !u.data?.length) {
+          created = row
+          return { error: new Error('The bundle was saved but is still hidden. Switch it on below.') }
+        }
+      }
+      created = { ...row, published }
+      return { data: [created] }
+    })
+    if (created) onCreated(created, ok ? '' : 'The bundle was added, but not everything saved. Check it below.')
+  }
+
+  return (
+    <Panel title="Add a new bundle" subtitle="A pack of modules or tests sold together at one price."
+      actions={
+        <button type="button" onClick={onCancel} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
+          <X className="w-4 h-4" /> Cancel
+        </button>
+      }>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <Field label="Level">
+            <select className={inputCls} value={level} onChange={e => { setLevel(e.target.value); setPicked({}) }}>
+              <option value="">Pick a level…</option>
+              {UH_SUBJECTS.flatMap(s => s.tracks.map(t => (
+                <option key={`${s.id}/${t.id}`} value={`${s.id}/${t.id}`}>{s.label} · {t.label}</option>
+              )))}
+            </select>
+          </Field>
+          <Field label="Bundle name"><input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="Semester 1 bundle" /></Field>
+          <Field label="Bundle price (EGP)" hint={normalPrice ? `Bought one by one these cost ${normalPrice.toLocaleString()} EGP.` : undefined}>
+            <input className={inputCls} value={price} onChange={e => setPrice(e.target.value)} inputMode="numeric" />
+          </Field>
+        </div>
+
+        {level && (
+          <div>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">What this bundle includes</p>
+            {levelCourses.length === 0 && <p className="text-sm text-gray-400">No modules on this level yet. Add a module first.</p>}
+            <div className="space-y-2">
+              {levelCourses.map(c => (
+                <div key={c.id} className="rounded-xl bg-gray-50 p-3">
+                  <Toggle checked={!!picked[c.id]} onChange={() => toggle(c.id)}
+                    label={<span><span className="font-semibold">{c.title}</span> · whole module{c.published ? '' : ' (hidden)'}</span>} />
+                  {!picked[c.id] && (c.course_items || []).length > 0 && (
+                    <div className="flex flex-wrap gap-4 mt-2 pl-12">
+                      {[...c.course_items].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)).map(it => (
+                        <Toggle key={it.id} checked={!!picked[`${c.id}/${it.id}`]} onChange={() => toggle(`${c.id}/${it.id}`)} label={it.title} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-4 pt-2">
+          <Toggle checked={published} onChange={setPublished} label={published ? 'Show in the store now' : 'Keep hidden for now'} />
+          <SaveButton state={state} onClick={create} label="Add bundle" />
         </div>
       </div>
     </Panel>
