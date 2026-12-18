@@ -91,7 +91,7 @@ export default function Admin() {
       const users = await getAllUsers()
       if (!alive) return
       setAllUsers(users)
-      setActive(getActiveViewers())
+      setActive(getActiveViewers(users))
       setLoading(false)
     }
     fetchAll()
@@ -172,7 +172,7 @@ export default function Admin() {
             icon={Activity}
             label="Active Viewers"
             value={activeViewers.length.toString()}
-            sub="logged in within 5 min"
+            sub="on the site in the last 3 min"
             gradient="linear-gradient(135deg, #16a34a, #22c55e)"
             light={false}
           />
