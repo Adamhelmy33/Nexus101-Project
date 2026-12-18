@@ -7,9 +7,10 @@ import { calculatorHash } from '../data/programmes'
 /*
  * Free GPA calculator page (logged-in students only, see App.jsx).
  *
- * The calculator itself is the self-contained file public/tools/nexus-gpa-calculator.html,
- * shown here in a same-site frame so it keeps working exactly as built
- * (it saves marks in the browser under the key "nexus-gpa-v2").
+ * The calculator itself is the self-contained file src/tools/nexus-gpa-calculator.html.
+ * It is bundled with this page (not served as a public file, so it can't be opened
+ * without logging in) and shown in a same-site frame made from it, so it keeps
+ * working exactly as built (it saves marks in the browser under the key "nexus-gpa-v2").
  *
  * Which programme it opens on:
  *   1. a link like /gpa-calculator#physiotherapy/l5 wins;
@@ -18,7 +19,16 @@ import { calculatorHash } from '../data/programmes'
  *      a Nexus track, matched with PROFILE_TO_PROGRAMME below);
  *   3. otherwise the calculator opens on whatever the student last used (or the picker).
  */
-const CALC_SRC = '/tools/nexus-gpa-calculator.html'
+// Loaded only when this page opens; turned into a same-site blob address once.
+let calcUrlPromise = null
+function loadCalculatorUrl() {
+  if (!calcUrlPromise) {
+    calcUrlPromise = import('../tools/nexus-gpa-calculator.html?raw')
+      .then(m => URL.createObjectURL(new Blob([m.default], { type: 'text/html' })))
+      .catch(err => { calcUrlPromise = null; throw err })
+  }
+  return calcUrlPromise
+}
 
 // Sign-up major ("subject/level") → calculator hash ("programme/level").
 // Engineering Level 4 is left out on purpose: it could be EEE or MEM, so the student picks.
@@ -46,6 +56,7 @@ export default function GpaCalculator() {
   const frameRef = useRef(null)
   const [src, setSrc] = useState(null)
   const [height, setHeight] = useState(900)
+  const [failed, setFailed] = useState(false)
 
   // Work out the starting hash once.
   useEffect(() => {
@@ -72,8 +83,10 @@ export default function GpaCalculator() {
       }
     }
 
-    pick().then(hash => {
-      if (!cancelled) setSrc(hash ? `${CALC_SRC}#${hash}` : CALC_SRC)
+    Promise.all([pick(), loadCalculatorUrl()]).then(([hash, base]) => {
+      if (!cancelled) setSrc(hash ? `${base}#${hash}` : base)
+    }).catch(() => {
+      if (!cancelled) setFailed(true)
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -117,6 +130,10 @@ export default function GpaCalculator() {
           className="w-full block border-0"
           style={{ height }}
         />
+      ) : failed ? (
+        <div className="min-h-[60vh] flex items-center justify-center px-6 text-center text-gray-600">
+          The calculator didn't load. Please refresh the page.
+        </div>
       ) : (
         <div className="min-h-[60vh] flex items-center justify-center">
           <div className="w-10 h-10 border-4 border-blue-200 border-t-primary rounded-full animate-spin" />
