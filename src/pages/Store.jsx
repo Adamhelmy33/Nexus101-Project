@@ -521,6 +521,28 @@ export default function Store() {
     }
   }, [subjectParam, trackParam])
 
+  /* ── Free revision cards per level (edited in the admin portal) ──
+     null until loaded; falls back to LEVEL_EXTRAS if the table can't be read. */
+  const [freeRevisionMap, setFreeRevisionMap] = useState(null)
+  useEffect(() => {
+    let alive = true
+    supabase
+      .from('level_free_revisions')
+      .select('subject, study_level, title, subtitle, href, position')
+      .eq('published', true)
+      .order('position')
+      .then(({ data, error }) => {
+        if (!alive || error || !data) return
+        const map = {}
+        data.forEach(r => {
+          const key = `${r.subject}/${r.study_level}`
+          ;(map[key] ||= []).push({ title: r.title, subtitle: r.subtitle, href: r.href })
+        })
+        setFreeRevisionMap(map)
+      }, () => {})
+    return () => { alive = false }
+  }, [])
+
   /* ── Subject visibility ── */
   // Map key: "subject/study_level" → true | false
   const [visibilityMap, setVisibilityMap] = useState({})
@@ -959,7 +981,8 @@ export default function Store() {
 
         {/* ── LEVEL: modules ── */}
         {level === 'modules' && currentSubject && currentTrack && (() => {
-          const freeRevisions = (LEVEL_EXTRAS[`${currentSubject.id}/${currentTrack.id}`]?.freeRevisions || [])
+          const levelKey = `${currentSubject.id}/${currentTrack.id}`
+          const freeRevisions = ((freeRevisionMap ? freeRevisionMap[levelKey] : LEVEL_EXTRAS[levelKey]?.freeRevisions) || [])
             .filter(r => isRealLink(r.href))
           // A level with free revisions but nothing to buy yet shows only the free cards.
           const onlyFree = freeRevisions.length > 0 && !loading && !bundlesLoading
@@ -1301,7 +1324,8 @@ export default function Store() {
       </div>
 
       {/* ── WhatsApp group popup (modules level only) ── */}
-      {currentSubject && currentTrack && (
+      {/* Shown only when the level has a group link (set in the admin portal). */}
+      {currentSubject && currentTrack && visibilityReady && waGroupUrlMap[`${subjectParam}/${trackParam}`] && (
         <WhatsAppGroupPopup
           isOpen={waPopupOpen}
           onClose={handleWaClose}

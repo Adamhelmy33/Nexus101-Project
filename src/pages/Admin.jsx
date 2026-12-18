@@ -1,12 +1,22 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Users, Activity, LogOut, MessageCircle,
+  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getAllUsers, getActiveViewers } from '../lib/auth'
 import Logo from '../components/Logo'
 import { describeProgramme } from '../data/programmes'
+import StoreLevelsPanel from './admin/StoreLevelsPanel'
+import ModulesPanel from './admin/ModulesPanel'
+import TeamPanel from './admin/TeamPanel'
+
+const TABS = [
+  { id: 'students', label: 'Students', icon: Users, blurb: 'Registered students and who is online.' },
+  { id: 'levels', label: 'Store levels', icon: StoreIcon, blurb: 'Show or hide levels, WhatsApp group links and free revision videos.' },
+  { id: 'modules', label: 'Modules & prices', icon: BookOpen, blurb: 'Module titles, prices, order form links and bundles.' },
+  { id: 'team', label: 'Team', icon: UserSquare2, blurb: 'Instructors on the Team page.' },
+]
 
 const MAJOR_GROUPS = [
   { id: 'eng-ifp', title: 'Engineering — IFP', subject: 'engineering', level: 'ifp' },
@@ -49,6 +59,15 @@ export default function Admin() {
   const [allUsers, setAllUsers]    = useState([])
   const [activeViewers, setActive] = useState([])
   const [loading, setLoading]      = useState(true)
+  const [tab, setTab] = useState(() => {
+    const t = window.location.hash.replace('#', '')
+    return TABS.some(x => x.id === t) ? t : 'students'
+  })
+  function openTab(id) {
+    setTab(id)
+    window.history.replaceState(null, '', `#${id}`)
+  }
+  const activeTab = TABS.find(t => t.id === tab)
 
   /* ── Group users by major_subject + major_study_level ── */
   const groupedUsers = MAJOR_GROUPS.map(group => {
@@ -85,7 +104,7 @@ export default function Admin() {
 
       {/* ── Header ── */}
       <header className="bg-white shadow-sm" style={{ borderBottom: '1px solid #e2ecf9' }}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Logo variant="blue" height={32} />
             <span className="hidden sm:inline-block text-xs font-bold uppercase tracking-widest text-gray-400 px-2 py-1 rounded"
@@ -111,18 +130,44 @@ export default function Admin() {
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
 
         {/* ── Page title ── */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>
             Owner Dashboard
           </h1>
-          <p className="text-sm text-gray-500">Real-time overview of registered students and active sessions.</p>
+          <p className="text-sm text-gray-500">{activeTab.blurb}</p>
         </motion.div>
 
+        {/* ── Tabs ── */}
+        <div className="mb-8 flex gap-2 overflow-x-auto pb-1">
+          {TABS.map(t => {
+            const Icon = t.icon
+            const on = t.id === tab
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => openTab(t.id)}
+                className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-semibold whitespace-nowrap transition-colors border ${
+                  on ? 'text-white border-transparent shadow-md' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                }`}
+                style={on ? { background: 'linear-gradient(135deg, #0047AB, #1a6fd4)' } : undefined}
+              >
+                <Icon className="w-4 h-4" /> {t.label}
+              </button>
+            )
+          })}
+        </div>
+
+        {tab === 'levels' && <StoreLevelsPanel />}
+        {tab === 'modules' && <ModulesPanel />}
+        {tab === 'team' && <TeamPanel />}
+
+        {tab === 'students' && (<>
         {/* ── Stat cards ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 max-w-2xl gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <StatCard
             icon={Activity}
             label="Active Viewers"
@@ -137,6 +182,22 @@ export default function Admin() {
             value={allUsers.length.toString()}
             sub="total registered accounts"
             gradient="linear-gradient(135deg, #0047AB, #1a6fd4)"
+            light={false}
+          />
+          <StatCard
+            icon={Users}
+            label="Joined this week"
+            value={allUsers.filter(u => u.registeredAt && Date.now() - new Date(u.registeredAt).getTime() < 7 * 864e5).length.toString()}
+            sub="new accounts in the last 7 days"
+            gradient="linear-gradient(135deg, #7c3aed, #a855f7)"
+            light={false}
+          />
+          <StatCard
+            icon={Users}
+            label="Returning students"
+            value={allUsers.filter(u => u.isReturningStudent === true).length.toString()}
+            sub="said they studied with us before"
+            gradient="linear-gradient(135deg, #ea580c, #f59e0b)"
             light={false}
           />
         </div>
@@ -268,6 +329,7 @@ export default function Admin() {
             </div>
           ))}
         </motion.div>
+        </>)}
       </div>
     </div>
   )
