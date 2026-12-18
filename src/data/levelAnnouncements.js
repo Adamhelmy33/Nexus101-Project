@@ -1,23 +1,23 @@
 /**
- * Announcements shown at the top of a level's module list in the store.
+ * Extra content for one level of the store.
+ * Key = "<subject>/<level>", the same as the store URL /store/uh/<subject>/<level>.
  *
- * ─── PASTE YOUTUBE LINKS HERE ───
- * Replace the placeholder below with the real YouTube link (keep the quotes).
- * Buttons whose link is still a placeholder show as "Coming soon" instead of a broken link.
+ * freeRevisions: free YouTube revisions, shown as "Free" cards in the same style
+ *   as the Free Revision Session card on a module page. They sit above the
+ *   modules, or take the place of "Modules coming soon" when the level has none.
+ *   A card whose link isn't a real https link yet is not shown.
+ * hideWhatsAppPopup: true for a level that has no WhatsApp group.
  */
-export const NEURO_LINK = 'NEURO_LINK'
-// To add Cardiorespiratory later, uncomment this line, paste its link,
-// and add a second button to the list further down.
-// export const CARDIO_LINK = 'CARDIO_LINK'
-
-export const LEVEL_ANNOUNCEMENTS = {
-  // key = "<subject>/<level>", the same as the store URL /store/uh/<subject>/<level>
+export const LEVEL_EXTRAS = {
   'physiotherapy/level-5': {
-    title: 'For Level 5 students',
-    text: "Having trouble with Neuroscience? We made you a free OSCE revision, and it's on our YouTube channel now.",
-    buttons: [
-      { label: 'Neuroscience OSCE Revision', href: NEURO_LINK },
-      // { label: 'Cardiorespiratory OSCE Revision', href: CARDIO_LINK },
+    hideWhatsAppPopup: true,
+    freeRevisions: [
+      {
+        title: "Parkinson's Disease Revision | Neurosciences 2 Physiotherapy OSCE (3 Stations) | Nexus 101",
+        subtitle: 'Free OSCE revision on our YouTube channel',
+        href: 'https://youtu.be/f_XctoHPlWg',
+      },
+      // To add Cardiorespiratory later, copy the block above and paste its title and link.
     ],
   },
 }
