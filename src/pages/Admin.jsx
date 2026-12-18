@@ -12,6 +12,7 @@ const MAJOR_GROUPS = [
   { id: 'eng-l4', title: 'Engineering — Level 4', subject: 'engineering', level: 'level-4' },
   { id: 'phys-ifp', title: 'Physiotherapy — IFP', subject: 'physiotherapy', level: 'ifp' },
   { id: 'phys-l4', title: 'Physiotherapy — Level 4', subject: 'physiotherapy', level: 'level-4' },
+  { id: 'phys-l5', title: 'Physiotherapy — Level 5', subject: 'physiotherapy', level: 'level-5' },
   { id: 'pharm-ifp', title: 'Pharmacy — IFP', subject: 'pharmacy', level: 'ifp' },
   { id: 'unspecified', title: 'Not specified', isUnspecified: true },
 ]
