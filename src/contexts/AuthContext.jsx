@@ -120,12 +120,19 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  /* ── Heartbeat: ping every 30s if logged in ── */
+  /* ── Heartbeat: mark this student as on the site about once a minute
+     while the page is visible (see pingActiveViewer) ── */
   useEffect(() => {
     if (!user) return
-    pingActiveViewer(user.email)
-    const id = setInterval(() => pingActiveViewer(user.email), 30_000)
-    return () => clearInterval(id)
+    const ping = () => pingActiveViewer(user.email)
+    ping()
+    const id = setInterval(ping, 60_000)
+    const onVisible = () => { if (document.visibilityState === 'visible') ping() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [user])
 
   const login = useCallback(async (email, password) => {
