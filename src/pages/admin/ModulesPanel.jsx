@@ -1,11 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronDown, Package } from 'lucide-react'
+import { ChevronDown, Package, Plus, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { UH_SUBJECTS } from '../../data/constants'
 import { Field, Panel, SaveButton, Toggle, inputCls, isHttps, toPrice, useSave } from './ui'
 
 const LEVEL_LABEL = { ifp: 'IFP', 'level-4': 'Level 4', 'level-5': 'Level 5' }
 const subjectLabel = (id) => UH_SUBJECTS.find(s => s.id === id)?.label || id
+
+/* The three kinds of part a module can have (the database allows only these). */
+const PARTS = [
+  { slug: 'test-1', label: 'Test 1', order: 1 },
+  { slug: 'test-2', label: 'Test 2', order: 2 },
+  { slug: 'final',  label: 'Final',  order: 3 },
+]
+const COURSE_FIELDS = 'id, slug, title, subtitle, description, subject, study_level, university_id, price_egp, old_price_egp, bundle_price_egp, buy_form_url, free_revision_youtube_url, published, created_at, course_items(id, title, slug, price_egp, published, order_index)'
+
+/* A web address for the new module, from its title: "Anatomy 2" → "anatomy-2-k3f9". */
+function makeSlug(title) {
+  const base = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'module'
+  return `${base}-${Math.random().toString(36).slice(2, 6)}`
+}
 
 /* Modules, their parts (tests and finals) and bundles: titles, prices,
    order form links and whether each is shown in the store. */
@@ -15,12 +29,14 @@ export default function ModulesPanel() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState('all')
+  const [adding, setAdding] = useState(false)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     (async () => {
       const [c, b] = await Promise.all([
         supabase.from('courses')
-          .select('id, slug, title, subtitle, subject, study_level, price_egp, old_price_egp, bundle_price_egp, buy_form_url, free_revision_youtube_url, published, created_at, course_items(id, title, slug, price_egp, published, order_index)')
+          .select(COURSE_FIELDS)
           .order('created_at'),
         supabase.from('bundles').select('id, name, subject, study_level, price_egp, published').order('name'),
       ])
@@ -52,6 +68,13 @@ export default function ModulesPanel() {
       .filter(g => g.courses.length || g.bundles.length || filter !== 'all')
   }, [courses, bundles, filter])
 
+  // New modules go under the same university as the existing ones.
+  const universityId = useMemo(() => {
+    const counts = {}
+    courses.forEach(c => { if (c.university_id) counts[c.university_id] = (counts[c.university_id] || 0) + 1 })
+    return Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || null
+  }, [courses])
+
   if (loading) return <p className="text-sm text-gray-400">Loading modules…</p>
 
   return (
@@ -66,7 +89,32 @@ export default function ModulesPanel() {
           )))}
         </select>
         <span className="text-xs text-gray-400">Changes show in the store the next time a student opens the site.</span>
+        {!adding && (
+          <button type="button" onClick={() => { setNotice(''); setAdding(true) }}
+            className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90"
+            style={{ background: '#0047AB' }}>
+            <Plus className="w-4 h-4" /> Add module
+          </button>
+        )}
       </div>
+
+      {notice && !adding && (
+        <p className="text-sm rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5">{notice}</p>
+      )}
+
+      {adding && (
+        <NewModuleForm
+          defaultLevel={filter !== 'all' ? filter : ''}
+          universityId={universityId}
+          onCancel={() => setAdding(false)}
+          onCreated={(course, problem) => {
+            setNotice(problem || `"${course.title}" was added${course.published ? ' and is now in the store' : ', hidden for now'}.`)
+            setCourses(cs => [...cs, course])
+            setFilter(`${course.subject}/${course.study_level}`)
+            setAdding(false)
+          }}
+        />
+      )}
 
       {groups.map(g => (
         <Panel key={g.key} title={g.title}
@@ -103,11 +151,14 @@ function CourseRow({ course }) {
     bundlePrice: course.bundle_price_egp ?? '',
     buyUrl: course.buy_form_url || '',
     youtube: course.free_revision_youtube_url || '',
+    description: course.description || '',
     published: !!course.published,
   })
   const [state, run, fail] = useSave()
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
-  const items = [...(course.course_items || [])].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+  const [itemList, setItemList] = useState(course.course_items || [])
+  const items = [...itemList].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+  const missingParts = PARTS.filter(p => !itemList.some(it => it.slug === p.slug))
 
   function save() {
     const price = toPrice(form.price), oldPrice = toPrice(form.oldPrice), bundlePrice = toPrice(form.bundlePrice)
@@ -123,6 +174,7 @@ function CourseRow({ course }) {
       bundle_price_egp: bundlePrice,
       buy_form_url: form.buyUrl.trim() || null,
       free_revision_youtube_url: form.youtube.trim() || null,
+      description: form.description.trim() || null,
       published: form.published,
     }).eq('id', course.id).select('id'))
   }
@@ -161,19 +213,25 @@ function CourseRow({ course }) {
             <Field label="Order form link"><input className={inputCls} value={form.buyUrl} onChange={set('buyUrl')} placeholder="https://forms.gle/…" /></Field>
             <Field label="Free revision session (YouTube link)"><input className={inputCls} value={form.youtube} onChange={set('youtube')} placeholder="https://youtu.be/…" /></Field>
           </div>
+          <Field label="Short description (shown on the store card)">
+            <textarea className={inputCls} rows={2} value={form.description} onChange={set('description')} />
+          </Field>
           <div className="flex flex-wrap items-center gap-4">
             <Toggle checked={form.published} onChange={v => setForm(f => ({ ...f, published: v }))} label={form.published ? 'Shown in the store' : 'Hidden from the store'} />
             <SaveButton state={state} onClick={save} label="Save module" />
           </div>
 
-          {items.length > 0 && (
-            <div className="pt-4 border-t border-gray-100">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Parts of this module</p>
-              <div className="space-y-2">
-                {items.map(it => <ItemRow key={it.id} item={it} />)}
-              </div>
+          <div className="pt-4 border-t border-gray-100">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Parts of this module</p>
+            {items.length === 0 && <p className="text-sm text-gray-400 mb-3">No tests or finals yet.</p>}
+            <div className="space-y-2">
+              {items.map(it => <ItemRow key={it.id} item={it} />)}
             </div>
-          )}
+            {missingParts.length > 0 && (
+              <AddPartRow courseId={course.id} options={missingParts}
+                onAdded={(it) => setItemList(list => [...list, it])} />
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -223,5 +281,175 @@ function BundleRow({ bundle }) {
       <div className="pb-2"><Toggle checked={form.published} onChange={v => setForm(f => ({ ...f, published: v }))} label={form.published ? 'Shown' : 'Hidden'} /></div>
       <div className="pb-0.5"><SaveButton state={state} onClick={save} /></div>
     </div>
+  )
+}
+
+/* Adds one missing part (Test 1, Test 2 or Final) to an existing module. */
+function AddPartRow({ courseId, options, onAdded }) {
+  const [slug, setSlug] = useState(options[0].slug)
+  const part = options.find(o => o.slug === slug) || options[0]
+  const [title, setTitle] = useState(part.label)
+  const [price, setPrice] = useState('')
+  const [published, setPublished] = useState(true)
+  const [state, run, fail] = useSave()
+
+  function pick(next) {
+    const p = options.find(o => o.slug === next)
+    if (title === part.label) setTitle(p.label)
+    setSlug(next)
+  }
+
+  async function add() {
+    const p = toPrice(price)
+    if (p === null || Number.isNaN(p)) return fail('Add a price as a whole number.')
+    if (!title.trim()) return fail('Add a title.')
+    let added = null
+    const ok = await run(async () => {
+      const res = await supabase.from('course_items').insert({
+        course_id: courseId, slug: part.slug, title: title.trim(), price_egp: p,
+        order_index: part.order, published,
+      }).select('id, title, slug, price_egp, published, order_index')
+      added = res.data?.[0] || null
+      return res
+    })
+    if (ok && added) onAdded(added)
+  }
+
+  return (
+    <div className="mt-3 grid grid-cols-1 md:grid-cols-[140px_1fr_140px_auto_auto] items-end gap-3 rounded-xl border border-dashed border-gray-300 p-3">
+      <Field label="Add a part">
+        <select className={inputCls} value={slug} onChange={e => pick(e.target.value)}>
+          {options.map(o => <option key={o.slug} value={o.slug}>{o.label}</option>)}
+        </select>
+      </Field>
+      <Field label="Title"><input className={inputCls} value={title} onChange={e => setTitle(e.target.value)} /></Field>
+      <Field label="Price (EGP)"><input className={inputCls} value={price} onChange={e => setPrice(e.target.value)} inputMode="numeric" /></Field>
+      <div className="pb-2"><Toggle checked={published} onChange={setPublished} label={published ? 'Shown' : 'Hidden'} /></div>
+      <div className="pb-0.5"><SaveButton state={state} onClick={add} label="Add part" /></div>
+    </div>
+  )
+}
+
+/* A brand-new module: level, title, prices, order link, its tests and finals,
+   and whether students can see it yet. */
+function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
+  const [form, setForm] = useState({
+    level: defaultLevel, title: '', subtitle: '', description: '',
+    price: '', oldPrice: '', bundlePrice: '', buyUrl: '', published: true,
+  })
+  const [parts, setParts] = useState(PARTS.map(p => ({ ...p, include: true, title: p.label, price: '' })))
+  const [state, run, fail] = useSave()
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const setPart = (slug, patch) => setParts(ps => ps.map(p => (p.slug === slug ? { ...p, ...patch } : p)))
+
+  async function create() {
+    if (!form.level) return fail('Pick the level.')
+    if (!form.title.trim()) return fail('Add a module title.')
+    const price = toPrice(form.price), oldPrice = toPrice(form.oldPrice), bundlePrice = toPrice(form.bundlePrice)
+    if ([price, oldPrice, bundlePrice].some(Number.isNaN)) return fail('Prices must be whole numbers.')
+    if (form.buyUrl.trim() && !isHttps(form.buyUrl)) return fail('The order form link must start with https://')
+    const chosen = parts.filter(p => p.include)
+    for (const p of chosen) {
+      const pp = toPrice(p.price)
+      if (pp === null || Number.isNaN(pp)) return fail(`Add a whole-number price for ${p.label}.`)
+      if (!p.title.trim()) return fail(`Add a title for ${p.label}.`)
+    }
+    const [subject, studyLevel] = form.level.split('/')
+
+    let created = null
+    const ok = await run(async () => {
+      // Save it hidden first, add its parts, then show it, so students never see half a module.
+      const c = await supabase.from('courses').insert({
+        slug: makeSlug(form.title),
+        title: form.title.trim(),
+        subtitle: form.subtitle.trim() || null,
+        description: form.description.trim() || null,
+        subject,
+        study_level: studyLevel,
+        university_id: universityId,
+        price_egp: price,
+        old_price_egp: oldPrice,
+        bundle_price_egp: bundlePrice,
+        buy_form_url: form.buyUrl.trim() || null,
+        published: false,
+      }).select(COURSE_FIELDS)
+      if (c.error || !c.data?.length) return c
+      const row = c.data[0]
+
+      let items = []
+      if (chosen.length) {
+        const it = await supabase.from('course_items').insert(chosen.map(p => ({
+          course_id: row.id, slug: p.slug, title: p.title.trim(),
+          price_egp: toPrice(p.price), order_index: p.order, published: true,
+        }))).select('id, title, slug, price_egp, published, order_index')
+        if (it.error) {
+          created = { ...row, course_items: [] }
+          return { error: new Error(`The module was saved but hidden, and its tests were not added: ${it.error.message}`) }
+        }
+        items = it.data || []
+      }
+
+      if (form.published) {
+        const u = await supabase.from('courses').update({ published: true }).eq('id', row.id).select('id')
+        if (u.error || !u.data?.length) {
+          created = { ...row, course_items: items }
+          return { error: new Error('The module was saved but is still hidden. Open it below and switch it on.') }
+        }
+      }
+      created = { ...row, published: form.published, course_items: items }
+      return { data: [created] }
+    })
+    if (created) onCreated(created, ok ? '' : 'The module was added, but not everything saved. Open it below to finish it.')
+  }
+
+  return (
+    <Panel title="Add a new module" subtitle="It shows in the store under the level you pick."
+      actions={
+        <button type="button" onClick={onCancel} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
+          <X className="w-4 h-4" /> Cancel
+        </button>
+      }>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <Field label="Level">
+            <select className={inputCls} value={form.level} onChange={set('level')}>
+              <option value="">Pick a level…</option>
+              {UH_SUBJECTS.flatMap(s => s.tracks.map(t => (
+                <option key={`${s.id}/${t.id}`} value={`${s.id}/${t.id}`}>{s.label} · {t.label}</option>
+              )))}
+            </select>
+          </Field>
+          <Field label="Module title"><input className={inputCls} value={form.title} onChange={set('title')} placeholder="Neuroscience 2" /></Field>
+          <Field label="Subtitle"><input className={inputCls} value={form.subtitle} onChange={set('subtitle')} /></Field>
+        </div>
+        <Field label="Short description (shown on the store card)">
+          <textarea className={inputCls} rows={2} value={form.description} onChange={set('description')} />
+        </Field>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Field label="Price (EGP)"><input className={inputCls} value={form.price} onChange={set('price')} inputMode="numeric" /></Field>
+          <Field label="Old price, shown crossed out (EGP)"><input className={inputCls} value={form.oldPrice} onChange={set('oldPrice')} inputMode="numeric" /></Field>
+          <Field label="Whole-module price (EGP)"><input className={inputCls} value={form.bundlePrice} onChange={set('bundlePrice')} inputMode="numeric" /></Field>
+        </div>
+        <Field label="Order form link"><input className={inputCls} value={form.buyUrl} onChange={set('buyUrl')} placeholder="https://forms.gle/…" /></Field>
+
+        <div className="pt-2">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Tests and finals in this module</p>
+          <div className="space-y-2">
+            {parts.map(p => (
+              <div key={p.slug} className={`grid grid-cols-1 md:grid-cols-[120px_1fr_140px] items-end gap-3 rounded-xl p-3 ${p.include ? 'bg-gray-50' : 'bg-white border border-dashed border-gray-200'}`}>
+                <div className="pb-2"><Toggle checked={p.include} onChange={v => setPart(p.slug, { include: v })} label={p.label} /></div>
+                <Field label="Title"><input className={inputCls} value={p.title} disabled={!p.include} onChange={e => setPart(p.slug, { title: e.target.value })} /></Field>
+                <Field label="Price (EGP)"><input className={inputCls} value={p.price} disabled={!p.include} onChange={e => setPart(p.slug, { price: e.target.value })} inputMode="numeric" /></Field>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 pt-2">
+          <Toggle checked={form.published} onChange={v => setForm(f => ({ ...f, published: v }))} label={form.published ? 'Show in the store now' : 'Keep hidden for now'} />
+          <SaveButton state={state} onClick={create} label="Add module" />
+        </div>
+      </div>
+    </Panel>
   )
 }
