@@ -35,7 +35,7 @@ export default function Footer() {
               <Logo variant="white" height={36} className="transition-transform group-hover:scale-105" />
             </Link>
             <p className="text-gray-400 text-sm leading-relaxed max-w-xs">
-              High-intensity revision built by UH's top-performing students — real notes, real strategies, real results. Engineering, Physiotherapy & Pharmacy, IFP through Level 4.
+              High-intensity revision built by UH's top-performing students — real notes, real strategies, real results. Engineering, Physiotherapy & Pharmacy, plus a free GPA calculator for every UH GAF programme.
             </p>
 
             <div className="mt-6 flex flex-col gap-3">

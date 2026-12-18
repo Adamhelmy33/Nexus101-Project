@@ -17,6 +17,7 @@ import Contact         from './pages/Contact'
 import Login           from './pages/Login'
 import Admin           from './pages/Admin'
 import CourseDetail        from './pages/CourseDetail'
+import GpaCalculator       from './pages/GpaCalculator'
 
 function PageTransition({ children }) {
   return (
@@ -63,6 +64,9 @@ export default function App() {
           <Route path="/store/:university/:subject/:track"  element={<ProtectedRoute><PageTransition><Store /></PageTransition></ProtectedRoute>} />
           <Route path="/booking"                            element={<ProtectedRoute><PageTransition><Store /></PageTransition></ProtectedRoute>} />
           <Route path="/courses"                            element={<ProtectedRoute><PageTransition><Store /></PageTransition></ProtectedRoute>} />
+          {/* Free GPA calculator (members only) */}
+          <Route path="/gpa-calculator"                     element={<ProtectedRoute><PageTransition><GpaCalculator /></PageTransition></ProtectedRoute>} />
+
           {/* Module detail */}
           <Route path="/module/:courseId"                   element={<ProtectedRoute><PageTransition><CourseDetail /></PageTransition></ProtectedRoute>} />
 

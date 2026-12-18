@@ -19,7 +19,7 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
 
   if (!user) {
     // Remember where they were going
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />
+    return <Navigate to="/login" state={{ from: location.pathname + location.search + location.hash }} replace />
   }
 
   if (adminOnly && !isAdmin) {

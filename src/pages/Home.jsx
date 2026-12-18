@@ -4,7 +4,7 @@ import { motion, useInView, useScroll, useTransform } from 'framer-motion'
 import {
   ArrowRight, ShoppingCart, Users, Video, Trophy, Layers,
   CheckCircle2, ChevronRight, Linkedin, Instagram,
-  Zap, Target, Award, GraduationCap, Sparkles,
+  Zap, Target, Award, GraduationCap, Sparkles, Calculator,
   RefreshCw, XCircle, MessageCircle, BookOpen,
 } from 'lucide-react'
 import AnimatedCounter from '../components/AnimatedCounter'
@@ -607,6 +607,32 @@ export default function Home() {
                   <WhatsAppTutorButton variant="outline" size="md" message="Hi Nexus 101! I want to know more about your revision packages." />
                 </motion.div>
               </div>
+            </Section>
+          </div>
+        </section>
+
+        {/* ────── FREE GPA CALCULATOR ────── */}
+        <section className="py-20 bg-white" aria-label="Free GPA calculator">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Section>
+              <motion.div variants={fadeUp}
+                className="rounded-3xl p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center gap-6 border border-blue-100 shadow-sm"
+                style={{ background: 'linear-gradient(135deg, #f8faff 0%, #eef4ff 100%)' }}>
+                <div className="shrink-0 w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-md">
+                  <Calculator className="w-7 h-7" />
+                </div>
+                <div className="flex-1">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2" style={{ fontFamily: 'Playfair Display, serif' }}>
+                    Free GPA calculator for every UH GAF programme
+                  </h2>
+                  <p className="text-gray-600 text-sm sm:text-base leading-relaxed">
+                    Pick your programme and level, enter your marks, and see your GPA straight away. Free with your Nexus 101 account.
+                  </p>
+                </div>
+                <Link to="/gpa-calculator" className="btn-primary text-sm whitespace-nowrap">
+                  Open the calculator <ChevronRight className="w-4 h-4" />
+                </Link>
+              </motion.div>
             </Section>
           </div>
         </section>

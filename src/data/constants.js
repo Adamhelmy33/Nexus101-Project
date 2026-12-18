@@ -56,6 +56,7 @@ export const UH_SUBJECTS = [
     tracks: [
       { id: 'ifp', label: 'IFP', description: 'International Foundation Programme modules.' },
       { id: 'level-4', label: 'Level 4', description: 'First-year undergraduate modules.' },
+      { id: 'level-5', label: 'Level 5', description: 'Second-year undergraduate modules.' },
     ],
   },
   {
