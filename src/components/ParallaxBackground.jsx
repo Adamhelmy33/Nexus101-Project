@@ -63,7 +63,7 @@ export default function ParallaxBackground() {
       {/* ── Blue logo watermark ── */}
       {!logoErrored ? (
         <motion.img
-          src="/logo/logo-blue.png"
+          src="/logo/logo-blue.webp"
           alt=""
           aria-hidden
           onError={() => setLogoErrored(true)}
