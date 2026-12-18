@@ -1,3 +1,0 @@
-# Belt-and-suspenders SPA fallback (also covered by netlify.toml).
-# Send every unmatched route to index.html so React Router can handle it.
-/*    /index.html    200
