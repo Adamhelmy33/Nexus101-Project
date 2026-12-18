@@ -155,8 +155,12 @@ export default function Login() {
     try { sessionStorage.removeItem('nexus-return-to') } catch { /* ignore */ }
 
     // Admin → admin dashboard, everyone else → wherever they came from
+    // A new student with no page to return to lands on their own level's store page.
+    const ownLevel = mode === 'register' && !fromState && !savedReturn && /^[a-z]+\/[a-z0-9-]+$/.test(form.major)
+      ? `/store/uh/${form.major}`
+      : null
     if (res.user.isAdmin) navigate('/admin-nexus', { replace: true })
-    else navigate(redirectTo, { replace: true })
+    else navigate(ownLevel || redirectTo, { replace: true })
   }
 
   return (
