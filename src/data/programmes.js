@@ -1,5 +1,5 @@
 // Every University of Hertfordshire (GAF) programme, taken from the GPA calculator's data
-// (public/tools/nexus-gpa-calculator.html). Used by the sign-up form.
+// (src/tools/nexus-gpa-calculator.html). Used by the sign-up form.
 
 export const SCHOOLS = [
   { id: 'eng', name: 'Engineering and Computer Science' },
