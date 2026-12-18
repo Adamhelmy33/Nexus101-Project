@@ -14,21 +14,21 @@ No test runner is configured. There is no lint script; Vite handles it at build 
 
 ## Deployment
 
-The project has **two live deployments** that must stay in sync:
+The live site is on **Vercel** (https://nexus101.vercel.app). Netlify is not used.
 
 | Remote | Repo | Hosting | Notes |
 |--------|------|---------|-------|
-| `origin` | `Nagdy11/Nexus101-Project` | **Netlify** (primary) | May be ISP-blocked in some countries |
-| `vercel` | `Adamhelmy33/Nexus101-Project` | **Vercel** (backup) | Fork; same codebase |
+| `vercel` | `Adamhelmy33/Nexus101-Project` | **Vercel** (live) | Deploys from `main` |
+| `origin` | `Nagdy11/Nexus101-Project` | none | Kept as a copy of the same code |
 
-**Always push to both remotes on every commit** so they stay in sync:
+**Push to both remotes on every commit** so the two copies stay identical:
 
 ```bash
 git push origin main
 git push vercel main
 ```
 
-`netlify.toml` configures the Netlify build. The build command uses `--legacy-peer-deps` due to peer-dep conflicts in the dependency tree. `vercel.json` configures SPA fallback for Vercel.
+`vercel.json` configures the SPA fallback and security headers for Vercel.
 
 ## Architecture Overview
 
@@ -200,4 +200,4 @@ The following were intentionally removed from the codebase:
 
 - Always commit and push directly to `main`
 - Do **NOT** create pull requests or feature branches
-- Push to **both** remotes (`origin` → Netlify, `vercel` → Vercel) on every commit
+- Push to **both** remotes (`vercel` → live Vercel site, `origin` → copy) on every commit
