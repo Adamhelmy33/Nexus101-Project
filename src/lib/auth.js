@@ -7,6 +7,7 @@
 */
 
 import { supabase } from './supabase'
+import { nexusTrack } from '../data/programmes'
 
 const VIEWERS_KEY = 'nexus_active_viewers'   // ephemeral presence only — local
 
@@ -112,7 +113,8 @@ export async function register(formData) {
     isReturningStudent,
     referralSource,
     highSchoolSystem,
-    major,
+    programme,
+    level,
   } = formData || {}
 
   const email = (rawEmail || '').toLowerCase().trim()
@@ -130,10 +132,14 @@ export async function register(formData) {
     return { ok: false, error: 'Please select how you heard about us.' }
   if (!highSchoolSystem)
     return { ok: false, error: 'Please select your high school system.' }
-  if (!major)
+  if (!programme)
     return { ok: false, error: 'Please choose your major.' }
+  if (!level)
+    return { ok: false, error: 'Please choose your year.' }
 
-  const [majorSubject, majorStudyLevel] = major.split('/')
+  // major_subject / major_study_level hold the Nexus track (empty for majors Nexus doesn't teach yet);
+  // programme / programme_level hold exactly what the student picked.
+  const { subject: majorSubject, level: majorStudyLevel } = nexusTrack(programme, level)
   const isReturningBool = isReturningStudent === 'yes' || isReturningStudent === true
 
   let data, error
@@ -150,6 +156,8 @@ export async function register(formData) {
           high_school_system: highSchoolSystem,
           major_subject: majorSubject,
           major_study_level: majorStudyLevel,
+          programme,
+          programme_level: level,
         },
       },
     }))
@@ -211,7 +219,7 @@ export async function getAllUsers() {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, email, name, role, created_at, major_subject, major_study_level, whatsapp_number, is_returning_student, referral_source, high_school_system')
+      .select('id, email, name, role, created_at, major_subject, major_study_level, programme, programme_level, whatsapp_number, is_returning_student, referral_source, high_school_system')
       .order('created_at', { ascending: false })
     if (error) { console.warn('[auth] getAllUsers profiles failed:', error.message); return [] }
     profiles = data || []
@@ -251,6 +259,8 @@ export async function getAllUsers() {
     registeredAt:       p.created_at,
     majorSubject:       p.major_subject ?? null,
     majorStudyLevel:    p.major_study_level ?? null,
+    programme:          p.programme ?? null,
+    programmeLevel:     p.programme_level ?? null,
     whatsappNumber:     p.whatsapp_number ?? null,
     isReturningStudent: p.is_returning_student ?? null,
     referralSource:     p.referral_source ?? null,
