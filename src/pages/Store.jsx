@@ -2,7 +2,7 @@ import { useState, useRef, useMemo, useEffect, useCallback } from 'react'
 import { Link, useSearchParams, useParams, Navigate } from 'react-router-dom'
 import { motion, useInView, AnimatePresence } from 'framer-motion'
 import {
-  CheckCircle2, Search, ArrowRight, ArrowLeft, PlayCircle, Megaphone,
+  CheckCircle2, Search, ArrowRight, ArrowLeft, PlayCircle,
   BookOpen, GraduationCap,
   Layers, X, ChevronRight, Package, Tag, ShoppingCart, EyeOff, Flame,
 } from 'lucide-react'
@@ -11,7 +11,7 @@ import { supabase } from '../lib/supabase'
 import { useCatalog } from '../hooks/useCatalog'
 import { UH_SUBJECTS } from '../data/constants'
 import WhatsAppGroupPopup from '../components/WhatsAppGroupPopup'
-import { LEVEL_ANNOUNCEMENTS, isRealLink } from '../data/levelAnnouncements'
+import { LEVEL_EXTRAS, isRealLink } from '../data/levelAnnouncements'
 
 /* ─── Subject icon map ───────────────────────── */
 const SUBJECT_ICONS = {
@@ -107,54 +107,48 @@ function SubjectCard({ subject, uniId }) {
   )
 }
 
-/* ─── Track card ─────────────────────────────── */
-/* ─── Level announcement (e.g. free YouTube revisions) ── */
-function LevelAnnouncement({ announcement }) {
-  if (!announcement) return null
+/* ─── Free revision card (same look as on a module page) ── */
+function FreeRevisionCard({ revision }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="mb-8 rounded-2xl p-5 sm:p-6 text-white shadow-lg"
-      style={{ background: 'linear-gradient(135deg, #0047AB 0%, #1a6fd4 100%)' }}
-    >
-      <div className="flex items-start gap-3">
-        <div className="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
-          <Megaphone className="w-5 h-5" />
-        </div>
-        <div className="flex-1">
-          <p className="text-xs font-mono tracking-widest uppercase text-white/70 mb-1">{announcement.title}</p>
-          <p className="text-base sm:text-lg font-semibold leading-snug mb-4">{announcement.text}</p>
-          <div className="flex flex-wrap gap-3">
-            {announcement.buttons.map(btn => isRealLink(btn.href) ? (
-              <a
-                key={btn.label}
-                href={btn.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-primary text-sm font-semibold shadow hover:shadow-md transition-all"
-              >
-                <PlayCircle className="w-4 h-4" />
-                {btn.label}
-              </a>
-            ) : (
-              <span
-                key={btn.label}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/20 text-white text-sm font-semibold cursor-default"
-                title="Link coming soon"
-              >
-                <PlayCircle className="w-4 h-4" />
-                {btn.label} · coming soon
-              </span>
-            ))}
+    <motion.div variants={fadeUp} initial="hidden" animate="show" className="mb-6">
+      <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 p-6">
+          <div className="flex items-center gap-5 flex-1 min-w-0">
+            <div
+              className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 select-none"
+              style={{ background: 'linear-gradient(135deg, #dcfce7, #bbf7d0)' }}
+            >
+              🎬
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                <p className="font-bold text-gray-900 text-base leading-snug break-words">{revision.title}</p>
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-full bg-emerald-100 text-emerald-700">
+                  Free
+                </span>
+              </div>
+              {revision.subtitle && <p className="text-xs text-gray-400">{revision.subtitle}</p>}
+            </div>
+          </div>
+          <div className="flex-shrink-0">
+            <a
+              href={revision.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all hover:scale-[1.04] shadow w-full sm:w-auto"
+              style={{ background: 'linear-gradient(135deg, #16a34a, #15803d)' }}
+            >
+              <PlayCircle className="w-4 h-4" /> Watch Free
+            </a>
           </div>
         </div>
+        <div className="h-0.5" style={{ background: 'linear-gradient(90deg, #16a34a, #4ade80)' }} />
       </div>
     </motion.div>
   )
 }
 
+/* ─── Track card ─────────────────────────────── */
 function TrackCard({ track, subject, uniId }) {
   return (
     <motion.div variants={fadeUp} whileHover={{ y: -6 }} className="group">
@@ -520,7 +514,7 @@ export default function Store() {
 
   /* Open popup every time the user arrives at a modules page */
   useEffect(() => {
-    if (subjectParam && trackParam) {
+    if (subjectParam && trackParam && !LEVEL_EXTRAS[`${subjectParam}/${trackParam}`]?.hideWhatsAppPopup) {
       setWaPopupOpen(true)
     } else {
       setWaPopupOpen(false)
@@ -964,10 +958,26 @@ export default function Store() {
         })()}
 
         {/* ── LEVEL: modules ── */}
-        {level === 'modules' && currentSubject && currentTrack && (
+        {level === 'modules' && currentSubject && currentTrack && (() => {
+          const freeRevisions = (LEVEL_EXTRAS[`${currentSubject.id}/${currentTrack.id}`]?.freeRevisions || [])
+            .filter(r => isRealLink(r.href))
+          // A level with free revisions but nothing to buy yet shows only the free cards.
+          const onlyFree = freeRevisions.length > 0 && !loading && !bundlesLoading
+            && !search && filtered.length === 0 && bundles.length === 0
+          return (
           <>
-            <LevelAnnouncement announcement={LEVEL_ANNOUNCEMENTS[`${currentSubject.id}/${currentTrack.id}`]} />
+            {freeRevisions.length > 0 && (
+              <div className={onlyFree ? 'max-w-3xl mx-auto' : ''}>
+                {onlyFree && (
+                  <p className="text-center text-gray-500 text-sm mb-6">
+                    Free revisions for <span className="font-semibold text-gray-700">{currentSubject.label} · {currentTrack.label}</span>. Paid modules for this level are on the way.
+                  </p>
+                )}
+                {freeRevisions.map(r => <FreeRevisionCard key={r.href} revision={r} />)}
+              </div>
+            )}
 
+            {!onlyFree && (<>
             {/* Header row: Search bar & Tab navigation */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
               {/* Tabs */}
@@ -1083,7 +1093,7 @@ export default function Store() {
                             We're building this track right now. Reach out on WhatsApp to be notified when it launches.
                           </p>
                           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                            <a href="https://wa.me/201000000000" target="_blank" rel="noopener noreferrer"
+                            <a href="https://wa.me/201223262295" target="_blank" rel="noopener noreferrer"
                               className="btn-accent">
                               Notify me on WhatsApp
                             </a>
@@ -1283,8 +1293,10 @@ export default function Store() {
                 </motion.div>
               )}
             </AnimatePresence>
+            </>)}
           </>
-        )}
+          )
+        })()}
 
       </div>
 
