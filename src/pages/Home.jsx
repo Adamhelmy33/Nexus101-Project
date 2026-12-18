@@ -251,7 +251,7 @@ export default function Home() {
         >
           {/* ── Background logo ── */}
           <img
-            src="/logo/logo-white.png"
+            src="/logo/logo-white.webp"
             alt=""
             aria-hidden="true"
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[140%] sm:max-w-full opacity-[0.13] blur-[2px] object-contain pointer-events-none select-none"
