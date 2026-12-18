@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext'
 const PUBLIC_LINKS = [
   { path: '/',        label: 'Home' },
   { path: '/store',   label: 'Store' },
+  { path: '/gpa-calculator', label: 'GPA Calculator' },
   { path: '/team',    label: 'Team' },
   { path: '/contact', label: 'Contact Us' },
 ]
