@@ -3,10 +3,11 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Mail, Lock, User, ArrowRight, AlertCircle, Eye, EyeOff,
-  Phone, HelpCircle, GraduationCap, BookOpen, RotateCcw,
+  Phone, HelpCircle, GraduationCap, BookOpen, RotateCcw, Layers, ChevronDown,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import Logo from '../components/Logo'
+import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor } from '../data/programmes'
 
 const INITIAL_FORM = {
   email: '',
@@ -18,7 +19,9 @@ const INITIAL_FORM = {
   referralSourceOther: '',
   highSchoolSystem: '',
   highSchoolSystemOther: '',
-  major: '',
+  programme: '',
+  programmeOther: '',
+  level: '',
 }
 
 export default function Login() {
@@ -56,6 +59,17 @@ export default function Login() {
       ...f,
       highSchoolSystem: val,
       highSchoolSystemOther: val === 'other' ? f.highSchoolSystemOther : '',
+    }))
+    setError('')
+  }
+
+  // Changing the major clears a year that the new major doesn't have.
+  const setProgramme = (val) => {
+    setForm(f => ({
+      ...f,
+      programme: val,
+      programmeOther: val === OTHER_PROGRAMME ? f.programmeOther : '',
+      level: levelsFor(val).some(o => o.id === f.level) ? f.level : '',
     }))
     setError('')
   }
@@ -112,8 +126,18 @@ export default function Login() {
         setBusy(false)
         return
       }
-      if (!form.major) {
-        setError('Please select your major.')
+      if (!form.programme) {
+        setError('Please choose your major.')
+        setBusy(false)
+        return
+      }
+      if (form.programme === OTHER_PROGRAMME && !form.programmeOther.trim()) {
+        setError('Please type your major.')
+        setBusy(false)
+        return
+      }
+      if (!form.level) {
+        setError('Please choose your year.')
         setBusy(false)
         return
       }
@@ -128,6 +152,9 @@ export default function Login() {
           highSchoolSystem: form.highSchoolSystem === 'other'
             ? `Other: ${form.highSchoolSystemOther.trim()}`
             : form.highSchoolSystem,
+          programme: form.programme === OTHER_PROGRAMME
+            ? `Other: ${form.programmeOther.trim().slice(0, 100)}`
+            : form.programme,
         }
       : form
 
@@ -156,8 +183,8 @@ export default function Login() {
 
     // Admin → admin dashboard, everyone else → wherever they came from
     // A new student with no page to return to lands on their own level's store page.
-    const ownLevel = mode === 'register' && !fromState && !savedReturn && /^[a-z]+\/[a-z0-9-]+$/.test(form.major)
-      ? `/store/uh/${form.major}`
+    const ownLevel = mode === 'register' && !fromState && !savedReturn
+      ? storePathFor(form.programme, form.level)
       : null
     if (res.user.isAdmin) navigate('/admin-nexus', { replace: true })
     else navigate(ownLevel || redirectTo, { replace: true })
@@ -329,39 +356,57 @@ export default function Login() {
                       otherPlaceholder="Please specify where you heard about us..."
                     />
 
-                    <RadioField
+                    <SelectField
                       icon={GraduationCap}
-                      label="High School System"
-                      name="highSchoolSystem"
-                      selected={form.highSchoolSystem}
+                      label="High school system"
+                      value={form.highSchoolSystem}
                       onChange={setHighSchoolSystem}
-                      options={[
-                        { value: 'igcse', label: 'IGCSE' },
-                        { value: 'american', label: 'American' },
-                        { value: 'thanweya_amma', label: 'Thanweya Amma' },
-                        { value: 'ib', label: 'IB' },
-                        { value: 'other', label: 'Other' },
-                      ]}
+                      placeholder="Choose your high school system"
                       otherValue={form.highSchoolSystemOther}
                       onOtherChange={val => set('highSchoolSystemOther', val)}
-                      otherPlaceholder="Please specify your high school system..."
-                    />
+                      otherPlaceholder="Type your high school system"
+                    >
+                      <option value="igcse">IGCSE</option>
+                      <option value="american">American</option>
+                      <option value="thanweya_amma">Thanweya Amma</option>
+                      <option value="ib">IB</option>
+                      <option value="other">Other</option>
+                    </SelectField>
 
-                    <RadioField
+                    <SelectField
                       icon={BookOpen}
-                      label="Choose Your Major"
-                      name="major"
-                      selected={form.major}
-                      onChange={val => set('major', val)}
-                      options={[
-                        { value: 'engineering/ifp', label: 'Engineering (IFP)' },
-                        { value: 'engineering/level-4', label: 'Engineering (Level 4)' },
-                        { value: 'physiotherapy/ifp', label: 'Physiotherapy (IFP)' },
-                        { value: 'physiotherapy/level-4', label: 'Physiotherapy (Level 4)' },
-                        { value: 'physiotherapy/level-5', label: 'Physiotherapy (Level 5)' },
-                        { value: 'pharmacy/ifp', label: 'Pharmacy (IFP)' },
-                      ]}
-                    />
+                      label="Your major"
+                      sublabel="University of Hertfordshire (GAF)"
+                      value={form.programme}
+                      onChange={setProgramme}
+                      placeholder="Choose your major"
+                      otherTrigger={OTHER_PROGRAMME}
+                      otherValue={form.programmeOther}
+                      onOtherChange={val => set('programmeOther', val)}
+                      otherPlaceholder="Type your major"
+                    >
+                      {SCHOOLS.map(school => (
+                        <optgroup key={school.id} label={school.name}>
+                          {PROGRAMMES.filter(p => p.school === school.id).map(p => (
+                            <option key={p.id} value={p.id}>{p.name}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                      <option value={OTHER_PROGRAMME}>My major isn't listed</option>
+                    </SelectField>
+
+                    <SelectField
+                      icon={Layers}
+                      label="Your year"
+                      value={form.level}
+                      onChange={val => set('level', val)}
+                      placeholder={form.programme ? 'Choose your year' : 'Choose your major first'}
+                      disabled={!form.programme}
+                    >
+                      {levelsFor(form.programme).map(o => (
+                        <option key={o.id} value={o.id}>{o.label}</option>
+                      ))}
+                    </SelectField>
                   </>
                 )}
 
@@ -476,3 +521,58 @@ function RadioField({
   )
 }
 
+
+function SelectField({
+  icon: Icon,
+  label,
+  sublabel,
+  value,
+  onChange,
+  placeholder,
+  disabled = false,
+  children,
+  otherTrigger = 'other',
+  otherValue,
+  onOtherChange,
+  otherPlaceholder = 'Please specify...',
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Field icon={Icon} label={label} sublabel={sublabel}>
+        <div className="relative">
+          <select
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            disabled={disabled}
+            className={inputClass + ' appearance-none pr-10 [&_option]:text-gray-900 [&_optgroup]:text-gray-900 disabled:bg-gray-50 disabled:text-gray-400 ' + (value ? 'text-gray-900' : 'text-gray-400')}
+          >
+            <option value="" disabled>{placeholder}</option>
+            {children}
+          </select>
+          <ChevronDown className="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        </div>
+      </Field>
+
+      <AnimatePresence>
+        {value === otherTrigger && onOtherChange && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <input
+              type="text"
+              value={otherValue || ''}
+              onChange={e => onOtherChange(e.target.value)}
+              placeholder={otherPlaceholder}
+              maxLength={100}
+              className={inputClass}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
