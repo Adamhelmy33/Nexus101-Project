@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 
@@ -11,13 +12,39 @@ import ScrollToTop     from './components/ScrollToTop'
 import ErrorBoundary   from './components/ErrorBoundary'
 
 import Home            from './pages/Home'
-import Store           from './pages/Store'
-import Team            from './pages/Team'
-import Contact         from './pages/Contact'
-import Login           from './pages/Login'
-import Admin           from './pages/Admin'
-import CourseDetail        from './pages/CourseDetail'
-import GpaCalculator       from './pages/GpaCalculator'
+
+/* Every page but the home page loads only when someone opens it, so the
+   first visit downloads far less, which matters most on mobile data.
+   After a new version goes live, a tab left open may ask for a page file that
+   no longer exists; reload once to pick up the new version instead of failing. */
+function page(load) {
+  return lazy(() => load().then((m) => {
+    sessionStorage.removeItem('nexus-page-reload')
+    return m
+  }).catch((err) => {
+    if (!sessionStorage.getItem('nexus-page-reload')) {
+      sessionStorage.setItem('nexus-page-reload', '1')
+      window.location.reload()
+      return new Promise(() => {})
+    }
+    throw err
+  }))
+}
+const Store         = page(() => import('./pages/Store'))
+const Team          = page(() => import('./pages/Team'))
+const Contact       = page(() => import('./pages/Contact'))
+const Login         = page(() => import('./pages/Login'))
+const Admin         = page(() => import('./pages/Admin'))
+const CourseDetail  = page(() => import('./pages/CourseDetail'))
+const GpaCalculator = page(() => import('./pages/GpaCalculator'))
+
+function PageLoader() {
+  return (
+    <div className="min-h-screen flex items-center justify-center" style={{ background: '#f8faff' }}>
+      <span className="w-8 h-8 rounded-full border-2 border-blue-200 border-t-blue-700 animate-spin" aria-label="Loading" />
+    </div>
+  )
+}
 
 function PageTransition({ children }) {
   return (
@@ -49,6 +76,7 @@ export default function App() {
 
       <AnimatePresence mode="wait" initial={false}>
         <ErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<PageLoader />}>
         <Routes location={location} key={location.pathname}>
 
           {/* ── Public ── */}
@@ -88,6 +116,7 @@ export default function App() {
             </PageTransition>
           } />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </AnimatePresence>
 
