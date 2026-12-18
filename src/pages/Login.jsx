@@ -22,7 +22,11 @@ const INITIAL_FORM = {
 }
 
 export default function Login() {
-  const [mode, setMode] = useState('login') // 'login' | 'register'
+  const location = useLocation()
+  // Students sent here from the GPA calculator see a short note and land back on it afterwards.
+  const fromState = location.state?.from
+  const fromGpa = typeof fromState === 'string' && fromState.startsWith('/gpa-calculator')
+  const [mode, setMode] = useState(location.state?.mode === 'register' ? 'register' : 'login') // 'login' | 'register'
   const [form, setForm] = useState(INITIAL_FORM)
   const [error, setError] = useState('')
   const [showPw, setShowPw] = useState(false)
@@ -30,8 +34,11 @@ export default function Login() {
 
   const { login, register } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const redirectTo = location.state?.from || '/store'
+  // If they have to confirm their email first, remember the calculator for their next sign-in.
+  let savedReturn = null
+  try { savedReturn = sessionStorage.getItem('nexus-return-to') } catch { /* storage blocked */ }
+  if (fromGpa) { try { sessionStorage.setItem('nexus-return-to', fromState) } catch { /* ignore */ } }
+  const redirectTo = fromState || savedReturn || '/store'
 
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setError('') }
 
@@ -145,6 +152,8 @@ export default function Login() {
       return
     }
 
+    try { sessionStorage.removeItem('nexus-return-to') } catch { /* ignore */ }
+
     // Admin → admin dashboard, everyone else → wherever they came from
     if (res.user.isAdmin) navigate('/admin-nexus', { replace: true })
     else navigate(redirectTo, { replace: true })
@@ -211,6 +220,21 @@ export default function Login() {
                   ? 'Sign in to access your purchased revision modules.'
                   : 'Fill in your details to create your Nexus 101 student profile.'}
               </p>
+
+              {fromGpa && (
+                <div className="mb-5 p-3 rounded-xl text-sm" style={{ background: '#eff6ff', color: '#1e3a8a', border: '1px solid #bfdbfe' }}>
+                  {mode === 'login' ? (
+                    <>
+                      The GPA calculator is free for Nexus 101 members. Sign in to open it, or{' '}
+                      <button type="button" onClick={() => { setMode('register'); setError('') }} className="font-semibold underline">
+                        create a free account
+                      </button>.
+                    </>
+                  ) : (
+                    <>Create a free account and you'll go straight to the GPA calculator.</>
+                  )}
+                </div>
+              )}
 
               <form onSubmit={submit} className="flex flex-col gap-4">
                 {mode === 'register' && (
@@ -330,6 +354,7 @@ export default function Login() {
                         { value: 'engineering/level-4', label: 'Engineering (Level 4)' },
                         { value: 'physiotherapy/ifp', label: 'Physiotherapy (IFP)' },
                         { value: 'physiotherapy/level-4', label: 'Physiotherapy (Level 4)' },
+                        { value: 'physiotherapy/level-5', label: 'Physiotherapy (Level 5)' },
                         { value: 'pharmacy/ifp', label: 'Pharmacy (IFP)' },
                       ]}
                     />

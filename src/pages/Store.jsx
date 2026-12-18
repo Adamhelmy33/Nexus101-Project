@@ -2,7 +2,7 @@ import { useState, useRef, useMemo, useEffect, useCallback } from 'react'
 import { Link, useSearchParams, useParams, Navigate } from 'react-router-dom'
 import { motion, useInView, AnimatePresence } from 'framer-motion'
 import {
-  CheckCircle2, Search, ArrowRight, ArrowLeft,
+  CheckCircle2, Search, ArrowRight, ArrowLeft, PlayCircle, Megaphone,
   BookOpen, GraduationCap,
   Layers, X, ChevronRight, Package, Tag, ShoppingCart, EyeOff, Flame,
 } from 'lucide-react'
@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase'
 import { useCatalog } from '../hooks/useCatalog'
 import { UH_SUBJECTS } from '../data/constants'
 import WhatsAppGroupPopup from '../components/WhatsAppGroupPopup'
+import { LEVEL_ANNOUNCEMENTS, isRealLink } from '../data/levelAnnouncements'
 
 /* ─── Subject icon map ───────────────────────── */
 const SUBJECT_ICONS = {
@@ -21,6 +22,7 @@ const SUBJECT_ICONS = {
 const TRACK_ICONS = {
   'ifp':     '🎓',
   'level-4': '📘',
+  'level-5': '📗',
 }
 
 const fadeUp = {
@@ -106,6 +108,53 @@ function SubjectCard({ subject, uniId }) {
 }
 
 /* ─── Track card ─────────────────────────────── */
+/* ─── Level announcement (e.g. free YouTube revisions) ── */
+function LevelAnnouncement({ announcement }) {
+  if (!announcement) return null
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}
+      className="mb-8 rounded-2xl p-5 sm:p-6 text-white shadow-lg"
+      style={{ background: 'linear-gradient(135deg, #0047AB 0%, #1a6fd4 100%)' }}
+    >
+      <div className="flex items-start gap-3">
+        <div className="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+          <Megaphone className="w-5 h-5" />
+        </div>
+        <div className="flex-1">
+          <p className="text-xs font-mono tracking-widest uppercase text-white/70 mb-1">{announcement.title}</p>
+          <p className="text-base sm:text-lg font-semibold leading-snug mb-4">{announcement.text}</p>
+          <div className="flex flex-wrap gap-3">
+            {announcement.buttons.map(btn => isRealLink(btn.href) ? (
+              <a
+                key={btn.label}
+                href={btn.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-primary text-sm font-semibold shadow hover:shadow-md transition-all"
+              >
+                <PlayCircle className="w-4 h-4" />
+                {btn.label}
+              </a>
+            ) : (
+              <span
+                key={btn.label}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/20 text-white text-sm font-semibold cursor-default"
+                title="Link coming soon"
+              >
+                <PlayCircle className="w-4 h-4" />
+                {btn.label} · coming soon
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 function TrackCard({ track, subject, uniId }) {
   return (
     <motion.div variants={fadeUp} whileHover={{ y: -6 }} className="group">
@@ -917,6 +966,8 @@ export default function Store() {
         {/* ── LEVEL: modules ── */}
         {level === 'modules' && currentSubject && currentTrack && (
           <>
+            <LevelAnnouncement announcement={LEVEL_ANNOUNCEMENTS[`${currentSubject.id}/${currentTrack.id}`]} />
+
             {/* Header row: Search bar & Tab navigation */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
               {/* Tabs */}
