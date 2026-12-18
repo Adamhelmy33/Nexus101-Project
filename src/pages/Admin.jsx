@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { getAllUsers, getActiveViewers } from '../lib/auth'
 import Logo from '../components/Logo'
+import { describeProgramme } from '../data/programmes'
 
 const MAJOR_GROUPS = [
   { id: 'eng-ifp', title: 'Engineering — IFP', subject: 'engineering', level: 'ifp' },
@@ -14,7 +15,7 @@ const MAJOR_GROUPS = [
   { id: 'phys-l4', title: 'Physiotherapy — Level 4', subject: 'physiotherapy', level: 'level-4' },
   { id: 'phys-l5', title: 'Physiotherapy — Level 5', subject: 'physiotherapy', level: 'level-5' },
   { id: 'pharm-ifp', title: 'Pharmacy — IFP', subject: 'pharmacy', level: 'ifp' },
-  { id: 'unspecified', title: 'Not specified', isUnspecified: true },
+  { id: 'unspecified', title: 'Other majors and years', isUnspecified: true },
 ]
 
 const HIGH_SCHOOL_LABELS = {
@@ -172,6 +173,7 @@ export default function Admin() {
                     <thead style={{ background: '#f8faff' }}>
                       <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
                         <th className="px-6 py-3 font-semibold whitespace-nowrap">Name / Email</th>
+                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Major</th>
                         <th className="px-6 py-3 font-semibold whitespace-nowrap">WhatsApp</th>
                         <th className="px-6 py-3 font-semibold whitespace-nowrap">Returning</th>
                         <th className="px-6 py-3 font-semibold whitespace-nowrap">Referral</th>
@@ -191,6 +193,9 @@ export default function Admin() {
                             <td className="px-6 py-3.5 whitespace-nowrap">
                               <p className="font-medium text-gray-900 text-sm">{u.name || '—'}</p>
                               <p className="text-xs text-gray-400">{u.email}</p>
+                            </td>
+                            <td className="px-6 py-3.5 whitespace-nowrap text-xs text-gray-600">
+                              {describeProgramme(u.programme, u.programmeLevel) || <span className="text-gray-400">—</span>}
                             </td>
                             <td className="px-6 py-3.5 whitespace-nowrap">
                               {waLink ? (

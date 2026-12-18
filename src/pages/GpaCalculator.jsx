@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { calculatorHash } from '../data/programmes'
 
 /*
  * Free GPA calculator page (logged-in students only, see App.jsx).
@@ -13,7 +14,8 @@ import { useAuth } from '../contexts/AuthContext'
  * Which programme it opens on:
  *   1. a link like /gpa-calculator#physiotherapy/l5 wins;
  *   2. otherwise, if the student has never picked a programme in the calculator,
- *      their sign-up major and level are matched with PROFILE_TO_PROGRAMME below;
+ *      the major and year they chose at sign-up are used (older accounts only have
+ *      a Nexus track, matched with PROFILE_TO_PROGRAMME below);
  *   3. otherwise the calculator opens on whatever the student last used (or the picker).
  */
 const CALC_SRC = '/tools/nexus-gpa-calculator.html'
@@ -56,9 +58,11 @@ export default function GpaCalculator() {
       try {
         const { data } = await supabase
           .from('profiles')
-          .select('major_subject, major_study_level')
+          .select('major_subject, major_study_level, programme, programme_level')
           .eq('id', user.id)
           .maybeSingle()
+        const exact = calculatorHash(data?.programme, data?.programme_level)
+        if (exact) return exact
         const key = data?.major_subject && data?.major_study_level
           ? `${data.major_subject}/${data.major_study_level}`
           : ''
