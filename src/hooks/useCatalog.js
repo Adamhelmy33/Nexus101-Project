@@ -142,13 +142,15 @@ function fetchDbCatalog() {
     fetchOne(
       supabase.from('instructors')
         .select('*, instructor_universities(university:universities(short_name))')
+        .order('position', { ascending: true, nullsFirst: false })
         .order('created_at'),
       null, 'instructors',
     ),
   ]).then(([dbC, dbU, dbI]) => {
     const courses = dbC ? dbC.map(normalizeDbCourse) : STATIC_COURSES
     const universities = dbU ? dbU.map(normalizeDbUniversity) : STATIC_UNIVERSITIES
-    const instructors = dbI ? dbI.map(normalizeDbInstructor) : STATIC_INSTRUCTORS
+    // Instructors hidden in the admin portal (visible = false) stay off the site.
+    const instructors = dbI ? dbI.filter(r => r.visible !== false).map(normalizeDbInstructor) : STATIC_INSTRUCTORS
 
     _cache = { courses, universities, instructors }
     return _cache
