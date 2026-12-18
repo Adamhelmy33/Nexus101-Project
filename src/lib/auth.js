@@ -9,7 +9,6 @@
 import { supabase } from './supabase'
 import { nexusTrack } from '../data/programmes'
 
-const VIEWERS_KEY = 'nexus_active_viewers'   // ephemeral presence only — local
 
 /* ── No-op kept for backwards compatibility with AuthContext mount ── */
 export function initAuthDB() { /* nothing to seed; Supabase owns the data */ }
@@ -96,7 +95,7 @@ export async function login(email, password) {
 export async function logout() {
   try {
     const { data: { session } } = await supabase.auth.getSession()
-    if (session?.user?.email) removeActiveViewer(session.user.email)
+    if (session?.user?.email) await removeActiveViewer(session.user.email)
     await supabase.auth.signOut()
   } catch (err) {
     console.warn('[auth] logout threw:', err)
@@ -187,28 +186,31 @@ export async function register(formData) {
 
 
 
-/* ── Active viewers tracking (local-only presence) ──
-   Presence is per-tab and ephemeral; storing it server-side would
-   require a heartbeat table and isn't worth the complexity. */
+/* ── Active viewers ──
+   Each signed-in page records "last seen" in the database about once a minute
+   while it is visible (touch_last_seen, migration 0032). The admin page counts
+   profiles seen in the last ACTIVE_WINDOW_MS. The email argument is kept so the
+   callers stay the same; the database uses the signed-in user. */
+export const ACTIVE_WINDOW_MS = 3 * 60 * 1000
+
 export function pingActiveViewer(email) {
   if (!email) return
-  const viewers = JSON.parse(localStorage.getItem(VIEWERS_KEY) || '{}')
-  viewers[email] = Date.now()
-  localStorage.setItem(VIEWERS_KEY, JSON.stringify(viewers))
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+  supabase.rpc('touch_last_seen', { online: true }).then(({ error }) => {
+    if (error) console.warn('[auth] touch_last_seen failed:', error.message)
+  }, () => {})
 }
-export function removeActiveViewer(email) {
+export async function removeActiveViewer(email) {
   if (!email) return
-  const viewers = JSON.parse(localStorage.getItem(VIEWERS_KEY) || '{}')
-  delete viewers[email]
-  localStorage.setItem(VIEWERS_KEY, JSON.stringify(viewers))
+  try {
+    await supabase.rpc('touch_last_seen', { online: false })
+  } catch { /* signing out anyway */ }
 }
-export function getActiveViewers() {
-  const viewers = JSON.parse(localStorage.getItem(VIEWERS_KEY) || '{}')
+export function getActiveViewers(users) {
   const now = Date.now()
-  const FIVE_MIN = 5 * 60 * 1000
-  return Object.entries(viewers)
-    .filter(([_, ts]) => now - ts < FIVE_MIN)
-    .map(([email]) => email)
+  return (users || [])
+    .filter(u => u.lastSeenAt && now - new Date(u.lastSeenAt).getTime() < ACTIVE_WINDOW_MS)
+    .map(u => u.email)
 }
 
 /* ── Admin: list every user (live from Supabase) ── */
@@ -219,7 +221,7 @@ export async function getAllUsers() {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, email, name, role, created_at, major_subject, major_study_level, programme, programme_level, whatsapp_number, is_returning_student, referral_source, high_school_system')
+      .select('id, email, name, role, created_at, last_seen_at, major_subject, major_study_level, programme, programme_level, whatsapp_number, is_returning_student, referral_source, high_school_system')
       .order('created_at', { ascending: false })
     if (error) { console.warn('[auth] getAllUsers profiles failed:', error.message); return [] }
     profiles = data || []
@@ -257,6 +259,7 @@ export async function getAllUsers() {
     name:               p.name,
     isAdmin:            p.role === 'admin',
     registeredAt:       p.created_at,
+    lastSeenAt:         p.last_seen_at ?? null,
     majorSubject:       p.major_subject ?? null,
     majorStudyLevel:    p.major_study_level ?? null,
     programme:          p.programme ?? null,
