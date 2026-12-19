@@ -155,6 +155,12 @@ function LevelCheckout({ group, level, loading, user }) {
               style={{ background: 'linear-gradient(135deg, #f0a500, #d97706)' }}>
               <ExternalLink className="w-4 h-4" /> Checkout: go to the order form
             </button>
+            <p className="text-xs text-gray-500">
+              By checking out you agree to our{' '}
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary font-semibold hover:underline">Terms</a>.
+              All sales are final, as our{' '}
+              <a href="/refund-policy" target="_blank" rel="noopener noreferrer" className="text-primary font-semibold hover:underline">Refund Policy</a> explains.
+            </p>
             {map ? (
               <p className="text-xs text-gray-400">
                 The form opens with your modules already ticked. Check them, then add your payment details and receipt there.
