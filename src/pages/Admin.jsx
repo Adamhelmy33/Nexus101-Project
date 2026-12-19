@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download,
+  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download, ShoppingCart,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getAllUsers, getActiveViewers } from '../lib/auth'
@@ -11,9 +11,11 @@ import { buildXlsx, downloadBlob } from '../lib/xlsx'
 import StoreLevelsPanel from './admin/StoreLevelsPanel'
 import ModulesPanel from './admin/ModulesPanel'
 import TeamPanel from './admin/TeamPanel'
+import OrdersPanel from './admin/OrdersPanel'
 
 const TABS = [
   { id: 'students', label: 'Students', icon: Users, blurb: 'Registered students and who is online.' },
+  { id: 'orders', label: 'Orders', icon: ShoppingCart, blurb: 'Every cart checkout, with the student, picks and total.' },
   { id: 'levels', label: 'Store levels', icon: StoreIcon, blurb: 'Show or hide levels, WhatsApp group links and free revision videos.' },
   { id: 'modules', label: 'Modules & prices', icon: BookOpen, blurb: 'Module titles, prices, order form links and bundles.' },
   { id: 'team', label: 'Team', icon: UserSquare2, blurb: 'Instructors on the Team page.' },
@@ -194,6 +196,7 @@ export default function Admin() {
         {tab === 'levels' && <StoreLevelsPanel />}
         {tab === 'modules' && <ModulesPanel />}
         {tab === 'team' && <TeamPanel />}
+        {tab === 'orders' && <OrdersPanel />}
 
         {tab === 'students' && (<>
         {/* ── Stat cards ── */}
