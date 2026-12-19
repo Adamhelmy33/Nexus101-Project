@@ -21,6 +21,7 @@ const PAGES = {
           'When you use the site: the time you were last active, so our team can see who is online, and the modules you ordered.',
           'When you check out from the cart: the modules you picked, the total, and your name, email and WhatsApp number from your account, so we can match your order.',
           'When you contact us: the name, email, phone number and message you choose to send.',
+          'When you open our course files in Google Drive: our team can see the view and download activity on those files.',
         ],
       },
       {
@@ -63,7 +64,6 @@ const PAGES = {
           'You can ask to see the data we hold about you, to correct it, or to delete it.',
           'You can withdraw your consent at any time. If you do, we close your account.',
           'To do any of this, message us on WhatsApp or email us from the Gmail address on your account. We reply as soon as we can.',
-          'If you are not happy with our answer, you can complain to Egypt\'s Personal Data Protection Center.',
         ],
       },
       {
@@ -84,7 +84,7 @@ const PAGES = {
   '/terms': {
     icon: FileText,
     title: 'Terms and Conditions',
-    updated: '3 September 2026',
+    updated: '19 December 2026',
     intro: 'Please read these Terms and Conditions carefully before enrolling in any Nexus 101 course. By purchasing and accessing our courses, you agree to be bound by these Terms. If you disagree with any part of these terms, you may not access or use the course materials.',
     sections: [
       {
@@ -100,7 +100,7 @@ const PAGES = {
         h: '2. License and Access (Single-User Only)',
         items: [
           'One User, One Account: Your purchase grants a limited, non-exclusive, non-transferable license to one individual only.',
-          'Security Monitoring: Our system monitors account activity, including simultaneous logins and geographic IP tracking. If suspicious or high-risk activity is detected, Nexus 101 reserves the right to temporarily suspend or permanently lock accounts pending review.',
+          'Security Monitoring: Our course files are shared through Google Drive, where our team can see who views and downloads each file. If suspicious or high-risk activity is detected, Nexus 101 reserves the right to temporarily suspend or permanently lock accounts pending review.',
           'Device Limitation: You are responsible for maintaining the confidentiality of your account. Sharing login credentials with friends, classmates, or groups is strictly prohibited.',
         ],
       },
@@ -116,9 +116,9 @@ const PAGES = {
         h: '4. Intellectual Property & Content Security',
         items: [
           'Ownership: All course materials are the exclusive intellectual property of Nexus 101.',
-          'Streaming Only: Video content is provided via a secure streaming player. Downloading, ripping, or recording video files is strictly prohibited and technically blocked.',
+          'No Downloading: Downloading, ripping, or recording video files is strictly prohibited. Download activity on our files is visible to our team in Google Drive.',
           'No Distribution: You may not copy, reproduce, or distribute content in any format (Cloud storage, social media, private chats, or physical drives).',
-          'Watermarking: Content may be digitally watermarked with your unique User ID. If leaked content is found, these identifiers will be used to trace the source for legal action.',
+          'Leak Tracing: If leaked content is found, the view and download records in Google Drive will be used to trace the source for legal action.',
         ],
       },
       {

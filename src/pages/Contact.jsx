@@ -255,7 +255,7 @@ export default function Contact() {
                 </h3>
                 <ul className="space-y-3 text-sm">
                   <li className="flex items-start gap-3"><MapPin className="w-4 h-4 mt-0.5 text-yellow-300 flex-shrink-0" /> Cairo, Egypt</li>
-                  <li className="flex items-start gap-3"><Clock className="w-4 h-4 mt-0.5 text-yellow-300 flex-shrink-0" /> Support hours: Sat – Thu, 10 AM – 11 PM (Cairo time)</li>
+                  <li className="flex items-start gap-3"><Clock className="w-4 h-4 mt-0.5 text-yellow-300 flex-shrink-0" /> Support available 24/7</li>
                   <li className="flex items-start gap-3"><MessageCircle className="w-4 h-4 mt-0.5 text-yellow-300 flex-shrink-0" /> WhatsApp tutoring available 24/7 for enrolled students</li>
                 </ul>
               </div>
