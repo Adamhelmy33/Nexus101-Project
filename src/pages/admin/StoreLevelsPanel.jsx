@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Youtube, MessageCircle } from 'lucide-react'
+import { Plus, Trash2, Youtube, MessageCircle, ShoppingCart } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { UH_SUBJECTS } from '../../data/constants'
 import { Field, Panel, SaveButton, Toggle, inputCls, isHttps, useSave } from './ui'
@@ -14,7 +14,7 @@ export default function StoreLevelsPanel() {
 
   async function load() {
     const [sv, fr] = await Promise.all([
-      supabase.from('subject_visibility').select('subject, study_level, visible, whatsapp_group_url'),
+      supabase.from('subject_visibility').select('subject, study_level, visible, whatsapp_group_url, cart_enabled, cart_form_url'),
       supabase.from('level_free_revisions').select('*').order('position').order('created_at'),
     ])
     if (sv.error || fr.error) setLoadError((sv.error || fr.error).message)
@@ -54,16 +54,23 @@ export default function StoreLevelsPanel() {
 function LevelCard({ subject, track, row, revisions, onChanged }) {
   const [visible, setVisible] = useState(row ? row.visible : true)
   const [link, setLink] = useState(row?.whatsapp_group_url || '')
+  const [cartOn, setCartOn] = useState(!!row?.cart_enabled)
+  const [cartForm, setCartForm] = useState(row?.cart_form_url || '')
   const [state, run, fail] = useSave()
 
   function save() {
     const url = link.trim()
-    if (url && !isHttps(url)) return fail('The link must start with https://')
+    const form = cartForm.trim()
+    if (url && !isHttps(url)) return fail('The WhatsApp link must start with https://')
+    if (form && !isHttps(form)) return fail('The cart form link must start with https://')
+    if (cartOn && !form) return fail('Add the cart order form link before turning the cart on.')
     return run(() => supabase.from('subject_visibility').upsert({
       subject: subject.id,
       study_level: track.id,
       visible,
       whatsapp_group_url: url || null,
+      cart_enabled: cartOn,
+      cart_form_url: form || null,
     }).select('subject'))
   }
 
@@ -83,6 +90,17 @@ function LevelCard({ subject, track, row, revisions, onChanged }) {
           <input className={`${inputCls} pl-9`} value={link} onChange={e => setLink(e.target.value)} placeholder="https://chat.whatsapp.com/…" />
         </div>
       </Field>
+      <div className="rounded-xl bg-gray-50 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+            <ShoppingCart className="w-4 h-4 text-blue-600" /> Cart
+          </p>
+          <Toggle checked={cartOn} onChange={setCartOn} label={cartOn ? 'Cart on for this level' : 'Cart off'} />
+        </div>
+        <Field label="Cart order form link" hint="Students who check out a cart on this level go to this Google form, with their order list copied to paste in.">
+          <input className={inputCls} value={cartForm} onChange={e => setCartForm(e.target.value)} placeholder="https://forms.gle/…" />
+        </Field>
+      </div>
       <SaveButton state={state} onClick={save} label="Save level" />
 
       <div className="pt-4 border-t border-gray-100 space-y-3">
