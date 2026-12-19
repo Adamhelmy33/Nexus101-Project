@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { supabase } from './supabase'
 
 /* The store cart. It lives in this browser only (localStorage), so a student's
    picks survive a refresh. Items are grouped by level, because each level has
@@ -152,3 +153,18 @@ export function prefilledFormUrl(map, group, user) {
 /* Lets any button (the navbar's View cart, say) open the cart sheet. */
 export const OPEN_CART_EVENT = 'nexus-open-cart'
 export const openCart = () => window.dispatchEvent(new Event(OPEN_CART_EVENT))
+
+/* Saves a checkout for the admin's Orders tab. The database fills in who the
+   student is from their own profile. Never blocks or breaks the checkout. */
+export function recordCheckout(group) {
+  try {
+    const items = group.items.map(i => ({
+      module: String(i.courseTitle || '').slice(0, 200),
+      pick: String(i.itemTitle || 'Whole module').slice(0, 100),
+      price: Number(i.price || 0),
+    }))
+    supabase.from('cart_orders')
+      .insert({ subject: group.subject, study_level: group.level, items, total_egp: group.total })
+      .then(({ error }) => { if (error) console.warn('[cart] checkout not saved:', error.message) }, () => {})
+  } catch { /* the form still opens */ }
+}
