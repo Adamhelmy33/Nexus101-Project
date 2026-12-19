@@ -3,7 +3,7 @@ import { ShoppingCart, X, Trash2, ExternalLink, Copy, Check } from 'lucide-react
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { UH_SUBJECTS } from '../data/constants'
-import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl } from '../lib/cart'
+import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl, OPEN_CART_EVENT } from '../lib/cart'
 
 const levelLabel = (subject, level) => {
   const s = UH_SUBJECTS.find(x => x.id === subject)
@@ -19,6 +19,12 @@ export default function CartButton() {
   const count = items.length
 
   useEffect(() => { if (!count) setOpen(false) }, [count])
+  // The navbar's View cart button opens the same sheet.
+  useEffect(() => {
+    const onOpen = () => setOpen(true)
+    window.addEventListener(OPEN_CART_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_CART_EVENT, onOpen)
+  }, [])
   if (!count) return null
 
   const total = items.reduce((s, i) => s + Number(i.price || 0), 0)
