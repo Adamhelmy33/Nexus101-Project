@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download, ShoppingCart,
+  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download, ShoppingCart, UserPlus, ChevronDown,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getAllUsers, getActiveViewers } from '../lib/auth'
@@ -15,6 +15,7 @@ import OrdersPanel from './admin/OrdersPanel'
 
 const TABS = [
   { id: 'students', label: 'Students', icon: Users, blurb: 'Registered students and who is online.' },
+  { id: 'new', label: 'New sign-ups', icon: UserPlus, blurb: 'Students who created an account in the last 7 days, newest first.' },
   { id: 'orders', label: 'Orders', icon: ShoppingCart, blurb: 'Every cart checkout, with the student, picks and total.' },
   { id: 'levels', label: 'Store levels', icon: StoreIcon, blurb: 'Show or hide levels, WhatsApp group links and free revision videos.' },
   { id: 'modules', label: 'Modules & prices', icon: BookOpen, blurb: 'Module titles, prices, order form links and bundles.' },
@@ -62,7 +63,7 @@ const LEVEL_LABELS = { ifp: 'IFP', 'level-4': 'Level 4', 'level-5': 'Level 5' }
 const dateText = (v) => (v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
 /* Every registered user as one Excel sheet, newest first. */
-function downloadStudents(users) {
+function downloadStudents(users, name = 'students') {
   const rows = [[
     'Name', 'Email', 'WhatsApp', 'Subject', 'Year', 'Programme', 'Returning student',
     'High school', 'How they heard about us', 'Registered', 'Last on the site', 'Purchases', 'Account',
@@ -83,7 +84,51 @@ function downloadStudents(users) {
     u.isAdmin ? 'Admin' : 'Student',
   ]))
   const today = new Date().toISOString().slice(0, 10)
-  downloadBlob(buildXlsx(rows, 'Students'), `nexus101-students-${today}.xlsx`)
+  downloadBlob(buildXlsx(rows, 'Students'), `nexus101-${name}-${today}.xlsx`)
+}
+
+const WEEK_MS = 7 * 864e5
+const isNew = (u) => !!u.registeredAt && Date.now() - new Date(u.registeredAt).getTime() < WEEK_MS
+
+/* Which department list a student falls under. */
+function groupIdOf(u) {
+  const g = MAJOR_GROUPS.find(g => !g.isUnspecified && g.subject === u.majorSubject && g.level === u.majorStudyLevel)
+  return g ? g.id : 'unspecified'
+}
+const departmentOf = (u) => MAJOR_GROUPS.find(g => g.id === groupIdOf(u))?.title || 'Other majors and years'
+
+/* New sign-ups: the last 7 days, newest first, with a button per department. */
+function NewSignups({ users, activeViewers, loading }) {
+  const [dept, setDept] = useState('all')
+  const fresh = users.filter(isNew).sort((a, b) => new Date(b.registeredAt) - new Date(a.registeredAt))
+  const counts = MAJOR_GROUPS.map(g => ({ ...g, n: fresh.filter(u => groupIdOf(u) === g.id).length }))
+  const shown = dept === 'all' ? fresh : fresh.filter(u => groupIdOf(u) === dept)
+  const chip = (active) => `px-3.5 py-2 rounded-xl text-sm font-semibold border transition-colors ${active
+    ? 'bg-primary text-white border-primary' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`
+  return (
+    <div className="mt-8 space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={chip(dept === 'all')} onClick={() => setDept('all')}>All departments · {fresh.length}</button>
+        {counts.filter(g => g.n > 0).map(g => (
+          <button key={g.id} type="button" className={chip(dept === g.id)} onClick={() => setDept(g.id)}>{g.title} · {g.n}</button>
+        ))}
+        <button type="button" onClick={() => downloadStudents(shown, 'new-signups')} disabled={!shown.length}
+          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+          style={{ background: '#107c41' }}>
+          <Download className="w-4 h-4" /> Download Excel
+        </button>
+      </div>
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        {loading ? (
+          <p className="p-6 text-sm text-gray-400">Loading students…</p>
+        ) : shown.length === 0 ? (
+          <p className="p-6 text-center text-sm text-gray-500">No new accounts in the last 7 days{dept === 'all' ? '' : ' in this department'}.</p>
+        ) : (
+          <UserTable users={shown} activeViewers={activeViewers} showDepartment />
+        )}
+      </div>
+    </div>
+  )
 }
 
 export default function Admin() {
@@ -100,6 +145,15 @@ export default function Admin() {
     window.history.replaceState(null, '', `#${id}`)
   }
   const activeTab = TABS.find(t => t.id === tab)
+
+  // Department lists start folded so every department is one click away.
+  const [openGroups, setOpenGroups] = useState(() => new Set())
+  const toggleGroup = (id) => setOpenGroups(prev => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
 
   /* ── Group users by major_subject + major_study_level ── */
   const groupedUsers = MAJOR_GROUPS.map(group => {
@@ -197,6 +251,7 @@ export default function Admin() {
         {tab === 'modules' && <ModulesPanel />}
         {tab === 'team' && <TeamPanel />}
         {tab === 'orders' && <OrdersPanel />}
+        {tab === 'new' && <NewSignups users={allUsers} activeViewers={activeViewers} loading={loading} />}
 
         {tab === 'students' && (<>
         {/* ── Stat cards ── */}
@@ -245,127 +300,52 @@ export default function Admin() {
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">{allUsers.length} total users across majors</p>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setOpenGroups(openGroups.size ? new Set() : new Set(MAJOR_GROUPS.map(g => g.id)))}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border border-gray-200 text-gray-700 bg-white hover:bg-gray-50">
+              {openGroups.size ? 'Close all' : 'Open all'}
+            </button>
             <button type="button" onClick={() => downloadStudents(allUsers)} disabled={!allUsers.length}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
               style={{ background: '#107c41' }}>
               <Download className="w-4 h-4" /> Download Excel
             </button>
+            </div>
           </div>
 
-          {groupedUsers.map(group => (
+          {groupedUsers.map(group => {
+            const open = openGroups.has(group.id)
+            const fresh = group.users.filter(isNew).length
+            return (
             <div key={group.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              <div className="p-6 flex items-center justify-between" style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <h3 className="font-bold text-gray-900" style={{ fontFamily: 'Playfair Display, serif' }}>
-                  {group.title}
-                </h3>
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-primary border border-blue-100">
-                  {group.users.length} student{group.users.length !== 1 ? 's' : ''}
+              <button type="button" onClick={() => toggleGroup(group.id)} aria-expanded={open}
+                className="w-full px-5 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50/60 transition-colors"
+                style={open ? { borderBottom: '1px solid #f1f5f9' } : undefined}>
+                <span className="flex items-center gap-3">
+                  <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+                  <span className="font-bold text-gray-900" style={{ fontFamily: 'Playfair Display, serif' }}>{group.title}</span>
                 </span>
-              </div>
-              {group.users.length === 0 ? (
+                <span className="flex items-center gap-2">
+                  {fresh > 0 && (
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-100">
+                      {fresh} new this week
+                    </span>
+                  )}
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-primary border border-blue-100">
+                    {group.users.length} student{group.users.length !== 1 ? 's' : ''}
+                  </span>
+                </span>
+              </button>
+              {!open ? null : group.users.length === 0 ? (
                 <div className="p-6 text-center text-xs text-gray-400">
                   No students registered in this group yet.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead style={{ background: '#f8faff' }}>
-                      <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Name / Email</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Major</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">WhatsApp</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Returning</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Referral</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">High School</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Status</th>
-                        <th className="px-6 py-3 font-semibold whitespace-nowrap">Registered</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {group.users.map((u, i) => {
-                        const isLive = activeViewers.includes(u.email)
-                        const cleanPhone = u.whatsappNumber ? u.whatsappNumber.replace(/[^0-9+]/g, '') : null
-                        const waLink = cleanPhone ? `https://wa.me/${cleanPhone.replace('+', '')}` : null
-
-                        return (
-                          <tr key={i} className="border-t border-gray-100 hover:bg-slate-50/50 transition-colors">
-                            <td className="px-6 py-3.5 whitespace-nowrap">
-                              <p className="font-medium text-gray-900 text-sm">{u.name || '—'}</p>
-                              <p className="text-xs text-gray-400">{u.email}</p>
-                            </td>
-                            <td className="px-6 py-3.5 whitespace-nowrap text-xs text-gray-600">
-                              {describeProgramme(u.programme, u.programmeLevel) || <span className="text-gray-400">—</span>}
-                            </td>
-                            <td className="px-6 py-3.5 whitespace-nowrap">
-                              {waLink ? (
-                                <a
-                                  href={waLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-xs text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
-                                >
-                                  <MessageCircle className="w-3.5 h-3.5" />
-                                  <span>{u.whatsappNumber}</span>
-                                </a>
-                              ) : (
-                                <span className="text-xs text-gray-400">—</span>
-                              )}
-                            </td>
-                            <td className="px-6 py-3.5 whitespace-nowrap">
-                              {u.isReturningStudent === true ? (
-                                <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  Yes
-                                </span>
-                              ) : u.isReturningStudent === false ? (
-                                <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-gray-50 text-gray-600 border border-gray-200">
-                                  No
-                                </span>
-                              ) : (
-                                <span className="text-xs text-gray-400">—</span>
-                              )}
-                            </td>
-                            <td className="px-6 py-3.5 whitespace-nowrap">
-                              {u.referralSource ? (
-                                <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-blue-50 text-blue-700 border border-blue-100">
-                                  {formatReferral(u.referralSource)}
-                                </span>
-                              ) : (
-                                <span className="text-xs text-gray-400">—</span>
-                              )}
-                            </td>
-                            <td className="px-6 py-3.5 whitespace-nowrap">
-                              {u.highSchoolSystem ? (
-                                <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-purple-50 text-purple-700 border border-purple-100">
-                                  {formatHighSchool(u.highSchoolSystem)}
-                                </span>
-                              ) : (
-                                <span className="text-xs text-gray-400">—</span>
-                              )}
-                            </td>
-                            <td className="px-6 py-3.5 whitespace-nowrap">
-                              {u.isAdmin ? (
-                                <span className="text-xs px-2 py-1 rounded-full font-medium" style={{ background: '#fef3c7', color: '#92400e' }}>Admin</span>
-                              ) : isLive ? (
-                                <span className="flex items-center gap-1.5 text-xs px-2 py-1 rounded-full font-medium w-fit" style={{ background: '#dcfce7', color: '#15803d' }}>
-                                  <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                  Online
-                                </span>
-                              ) : (
-                                <span className="text-xs text-gray-400">Offline</span>
-                              )}
-                            </td>
-                            <td className="px-6 py-3.5 text-gray-500 text-xs whitespace-nowrap">
-                              {new Date(u.registeredAt).toLocaleDateString()}
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <UserTable users={group.users} activeViewers={activeViewers} />
               )}
             </div>
-          ))}
+            )
+          })}
         </motion.div>
         </>)}
       </div>
@@ -401,3 +381,108 @@ function StatCard({ icon: Icon, label, value, sub, gradient, light = false, bord
   )
 }
 
+/* One table of students, used by the department lists and the New sign-ups tab. */
+function UserTable({ users, activeViewers, showDepartment = false }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead style={{ background: '#f8faff' }}>
+          <tr className="text-left text-xs text-gray-500 uppercase tracking-wider">
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">Name / Email</th>
+            {showDepartment && <th className="px-6 py-3 font-semibold whitespace-nowrap">Department</th>}
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">Major</th>
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">WhatsApp</th>
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">Returning</th>
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">Referral</th>
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">High School</th>
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">Status</th>
+            <th className="px-6 py-3 font-semibold whitespace-nowrap">Registered</th>
+          </tr>
+        </thead>
+        <tbody>
+          {users.map((u, i) => {
+            const isLive = activeViewers.includes(u.email)
+            const cleanPhone = u.whatsappNumber ? u.whatsappNumber.replace(/[^0-9+]/g, '') : null
+            const waLink = cleanPhone ? `https://wa.me/${cleanPhone.replace('+', '')}` : null
+
+            return (
+              <tr key={u.id || u.email || i} className="border-t border-gray-100 hover:bg-slate-50/50 transition-colors">
+                <td className="px-6 py-3.5 whitespace-nowrap">
+                  <p className="font-medium text-gray-900 text-sm">{u.name || '—'}</p>
+                  <p className="text-xs text-gray-400">{u.email}</p>
+                </td>
+                {showDepartment && (
+                  <td className="px-6 py-3.5 whitespace-nowrap text-xs font-medium text-gray-700">{departmentOf(u)}</td>
+                )}
+                <td className="px-6 py-3.5 whitespace-nowrap text-xs text-gray-600">
+                  {describeProgramme(u.programme, u.programmeLevel) || <span className="text-gray-400">—</span>}
+                </td>
+                <td className="px-6 py-3.5 whitespace-nowrap">
+                  {waLink ? (
+                    <a
+                      href={waLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-emerald-600 hover:text-emerald-700 font-medium transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>{u.whatsappNumber}</span>
+                    </a>
+                  ) : (
+                    <span className="text-xs text-gray-400">—</span>
+                  )}
+                </td>
+                <td className="px-6 py-3.5 whitespace-nowrap">
+                  {u.isReturningStudent === true ? (
+                    <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      Yes
+                    </span>
+                  ) : u.isReturningStudent === false ? (
+                    <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-gray-50 text-gray-600 border border-gray-200">
+                      No
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">—</span>
+                  )}
+                </td>
+                <td className="px-6 py-3.5 whitespace-nowrap">
+                  {u.referralSource ? (
+                    <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                      {formatReferral(u.referralSource)}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">—</span>
+                  )}
+                </td>
+                <td className="px-6 py-3.5 whitespace-nowrap">
+                  {u.highSchoolSystem ? (
+                    <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-purple-50 text-purple-700 border border-purple-100">
+                      {formatHighSchool(u.highSchoolSystem)}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">—</span>
+                  )}
+                </td>
+                <td className="px-6 py-3.5 whitespace-nowrap">
+                  {u.isAdmin ? (
+                    <span className="text-xs px-2 py-1 rounded-full font-medium" style={{ background: '#fef3c7', color: '#92400e' }}>Admin</span>
+                  ) : isLive ? (
+                    <span className="flex items-center gap-1.5 text-xs px-2 py-1 rounded-full font-medium w-fit" style={{ background: '#dcfce7', color: '#15803d' }}>
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                      Online
+                    </span>
+                  ) : (
+                    <span className="text-xs text-gray-400">Offline</span>
+                  )}
+                </td>
+                <td className="px-6 py-3.5 text-gray-500 text-xs whitespace-nowrap">
+                  {showDepartment ? dateText(u.registeredAt) : new Date(u.registeredAt).toLocaleDateString()}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
