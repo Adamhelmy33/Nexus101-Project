@@ -399,7 +399,7 @@ export const COURSES = [
     features: [],
     topics: [],
     badge: null,
-    instructors: [{ id: 'ins-13', name: 'Alaa Elwakeel', initials: 'AE' }],
+    instructors: [{ id: 'ins-13', name: 'Alaa Hany', initials: 'AH' }],
   },
   {
     id: 'uh-physio-cardio1-l4',
@@ -561,11 +561,11 @@ export const INSTRUCTORS = [
   },
   {
     id: 'ins-13',
-    name: 'Alaa Elwakeel',
+    name: 'Alaa Hany',
     role: 'Biochemistry Instructor',
     subject: 'Biochemistry',
     photo: null,
-    initials: 'AE',
+    initials: 'AH',
     gradientFrom: '#003F87', gradientTo: '#1a6fd4',
     universities: ['UH'],
     rating: null, students: null,
