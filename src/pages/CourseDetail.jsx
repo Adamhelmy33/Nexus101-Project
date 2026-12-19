@@ -3,10 +3,32 @@ import { useParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, ShoppingCart, Sparkles,
-  Package, Tag, Loader2, PlayCircle,
+  Package, Tag, Loader2, PlayCircle, Plus, Check,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCatalog } from '../hooks/useCatalog'
+import { useCart, addToCart, removeFromCart, itemKey } from '../lib/cart'
+
+/* "Add to cart" / "In cart" toggle for a whole module or one test. */
+function CartToggle({ entry, compact = false }) {
+  const cart = useCart()
+  const key = itemKey(entry.courseSlug, entry.itemId)
+  const inCart = cart.some(i => i.key === key)
+  // A whole module in the cart already covers its single tests.
+  const coveredByModule = entry.itemId && cart.some(i => i.courseSlug === entry.courseSlug && !i.itemId)
+  if (coveredByModule) {
+    return <span className="text-xs text-emerald-700 font-medium px-2">In cart (whole module)</span>
+  }
+  return (
+    <button type="button" onClick={() => (inCart ? removeFromCart(key) : addToCart(entry))}
+      className={`flex items-center gap-1.5 ${compact ? 'px-3 py-2.5' : 'px-4 py-3'} rounded-xl text-sm font-semibold border transition-colors ${inCart
+        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+      aria-pressed={inCart}>
+      {inCart ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+      {inCart ? 'In cart' : 'Add to cart'}
+    </button>
+  )
+}
 
 const ITEM_ICONS = { 'test-1': '📝', 'test-2': '📋', final: '🎯' }
 
@@ -23,6 +45,7 @@ export default function CourseDetail() {
   const [items, setItems]       = useState([])
   const [itemsLoading, setItemsLoading] = useState(true)
   const [freeRevisionUrl, setFreeRevisionUrl] = useState(null)
+  const [cartOn, setCartOn] = useState(false)
 
   const course = courses.find(c => c.id === courseId) ?? null
 
@@ -46,6 +69,17 @@ export default function CourseDetail() {
       }
 
       setFreeRevisionUrl(courseRow.free_revision_youtube_url ?? null)
+
+      // Is the cart switched on for this module's level?
+      if (course?.subject && course?.studyLevel) {
+        const { data: lv } = await supabase
+          .from('subject_visibility')
+          .select('cart_enabled')
+          .eq('subject', course.subject)
+          .eq('study_level', course.studyLevel)
+          .maybeSingle()
+        setCartOn(!!lv?.cart_enabled)
+      }
 
       const { data, error } = await supabase
         .from('course_items')
@@ -89,6 +123,7 @@ export default function CourseDetail() {
   const bundlePct     = showBundle && itemsTotal > 0 ? Math.round((bundleSaving / itemsTotal) * 100) : 0
 
   const buyFormUrl    = course.buy_form_url ?? null
+  const cartBase      = { courseSlug: course.id, courseTitle: course.title, subject: course.subject, level: course.studyLevel }
 
   return (
     <div className="min-h-screen pt-24 pb-16" style={{ background: '#f8faff' }}>
@@ -155,7 +190,7 @@ export default function CourseDetail() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-4 flex-shrink-0">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4 flex-shrink-0">
                   <div className="text-right">
                     {bundleSaving > 0 && (
                       <p className="text-xs text-gray-400 line-through mb-0.5">
@@ -181,7 +216,11 @@ export default function CourseDetail() {
                     >
                       <ShoppingCart className="w-4 h-4" /> Buy Bundle
                     </a>
-                  ) : (
+                  ) : null}
+                  {cartOn && (
+                    <CartToggle entry={{ ...cartBase, itemId: null, itemTitle: null, price: Number(bundlePrice) }} />
+                  )}
+                  {buyFormUrl || cartOn ? null : (
                     <button
                       disabled
                       className="flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-all shadow-md opacity-50 cursor-not-allowed"
@@ -290,7 +329,7 @@ export default function CourseDetail() {
                     </div>
 
                     {/* Price + action */}
-                    <div className="flex items-center gap-4 flex-shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4 flex-shrink-0">
                       <div className="text-right">
                         <p className="font-bold text-gray-900">{Number(item.price_egp).toLocaleString()}</p>
                         <p className="text-[10px] text-gray-400 uppercase tracking-widest flex items-center gap-1 justify-end">
@@ -307,7 +346,11 @@ export default function CourseDetail() {
                         >
                           <ShoppingCart className="w-4 h-4" /> Buy
                         </a>
-                      ) : (
+                      ) : null}
+                      {cartOn && (
+                        <CartToggle compact entry={{ ...cartBase, itemId: item.id, itemTitle: item.title, price: Number(item.price_egp) }} />
+                      )}
+                      {buyFormUrl || cartOn ? null : (
                         <button
                           disabled
                           className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow opacity-50 cursor-not-allowed"
