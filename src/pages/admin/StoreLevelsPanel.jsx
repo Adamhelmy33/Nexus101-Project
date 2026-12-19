@@ -97,7 +97,7 @@ function LevelCard({ subject, track, row, revisions, onChanged }) {
           </p>
           <Toggle checked={cartOn} onChange={setCartOn} label={cartOn ? 'Cart on for this level' : 'Cart off'} />
         </div>
-        <Field label="Cart order form link" hint="Students who check out a cart on this level go to this Google form, with their order list copied to paste in.">
+        <Field label="Cart order form link" hint="Students who check out a cart on this level go to this Google form, with their picks already ticked. A new form link opens the form without ticks until it is matched again.">
           <input className={inputCls} value={cartForm} onChange={e => setCartForm(e.target.value)} placeholder="https://forms.gle/…" />
         </Field>
       </div>
