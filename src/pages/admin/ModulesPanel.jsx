@@ -13,7 +13,7 @@ const PARTS = [
   { slug: 'test-2', label: 'Test 2', order: 2 },
   { slug: 'final',  label: 'Final',  order: 3 },
 ]
-const COURSE_FIELDS = 'id, slug, title, subtitle, description, icon, topics_list, subject, study_level, university_id, price_egp, old_price_egp, bundle_price_egp, buy_form_url, free_revision_youtube_url, published, created_at, course_items(id, title, slug, price_egp, published, order_index)'
+const COURSE_FIELDS = 'id, slug, title, subtitle, description, icon, topics_list, subject, study_level, university_id, price_egp, old_price_egp, bundle_price_egp, buy_form_url, free_revision_youtube_url, published, created_at, course_items(id, title, slug, price_egp, published, order_index), course_instructors(instructor_id)'
 
 /* Icons to pick from on a module's store card (any emoji can be typed too). */
 const ICONS = ['📚', '🧠', '🦴', '💊', '🧪', '🔬', '🩺', '🧬', '📐', '⚙️', '⚡', '💻', '📊', '🫀']
@@ -36,6 +36,43 @@ function IconPicker({ value, onChange }) {
   )
 }
 
+/* Instructors shown as "Taught by" on the store card. Tap a name to add or remove it. */
+function InstructorPicker({ instructors, value, onChange }) {
+  if (!instructors.length) return <p className="text-sm text-gray-400">No instructors yet. Add them in the Team tab.</p>
+  const toggle = (id) => onChange(value.includes(id) ? value.filter(x => x !== id) : [...value, id])
+  return (
+    <div className="flex flex-wrap gap-2">
+      {instructors.map(ins => {
+        const on = value.includes(ins.id)
+        return (
+          <button key={ins.id} type="button" onClick={() => toggle(ins.id)}
+            className={`px-3 py-1.5 rounded-full text-sm border transition-colors ${on
+              ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}>
+            {ins.name}{ins.visible === false ? ' (hidden)' : ''}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/* Makes a module's instructor links match the picked list. */
+async function saveInstructors(courseId, before, after) {
+  const add = after.filter(id => !before.includes(id))
+  const remove = before.filter(id => !after.includes(id))
+  if (add.length) {
+    const r = await supabase.from('course_instructors').insert(add.map(id => ({ course_id: courseId, instructor_id: id }))).select('instructor_id')
+    if (r.error) return r
+    if (!r.data?.length) return { error: new Error('Instructors not saved. Sign in with an admin account.') }
+  }
+  if (remove.length) {
+    const r = await supabase.from('course_instructors').delete().eq('course_id', courseId).in('instructor_id', remove).select('instructor_id')
+    if (r.error) return r
+    if (r.data?.length !== remove.length) return { error: new Error('Instructors not removed. Sign in with an admin account.') }
+  }
+  return { error: null }
+}
+
 /* A web address for the new module, from its title: "Anatomy 2" → "anatomy-2-k3f9". */
 function makeSlug(title) {
   const base = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'module'
@@ -47,6 +84,7 @@ function makeSlug(title) {
 export default function ModulesPanel() {
   const [courses, setCourses] = useState([])
   const [bundles, setBundles] = useState([])
+  const [instructors, setInstructors] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [filter, setFilter] = useState('all')
@@ -56,15 +94,18 @@ export default function ModulesPanel() {
 
   useEffect(() => {
     (async () => {
-      const [c, b] = await Promise.all([
+      const [c, b, i] = await Promise.all([
         supabase.from('courses')
           .select(COURSE_FIELDS)
           .order('created_at'),
         supabase.from('bundles').select('id, name, subject, study_level, price_egp, published').order('name'),
+        supabase.from('instructors').select('id, name, visible, position, created_at')
+          .order('position', { ascending: true, nullsFirst: false }).order('created_at'),
       ])
-      if (c.error || b.error) setLoadError((c.error || b.error).message)
+      if (c.error || b.error || i.error) setLoadError((c.error || b.error || i.error).message)
       setCourses(c.data || [])
       setBundles(b.data || [])
+      setInstructors(i.data || [])
       setLoading(false)
     })()
   }, [])
@@ -146,6 +187,7 @@ export default function ModulesPanel() {
 
       {adding && (
         <NewModuleForm
+          instructors={instructors}
           defaultLevel={filter !== 'all' ? filter : ''}
           universityId={universityId}
           onCancel={() => setAdding(false)}
@@ -165,7 +207,7 @@ export default function ModulesPanel() {
             <p className="text-sm text-gray-400">Nothing on this level yet.</p>
           )}
           <div className="space-y-4">
-            {g.courses.map(c => <CourseRow key={c.id} course={c} />)}
+            {g.courses.map(c => <CourseRow key={c.id} course={c} instructors={instructors} />)}
           </div>
           {g.bundles.length > 0 && (
             <div className="mt-6">
@@ -183,7 +225,7 @@ export default function ModulesPanel() {
   )
 }
 
-function CourseRow({ course }) {
+function CourseRow({ course, instructors }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({
     title: course.title || '',
@@ -200,6 +242,8 @@ function CourseRow({ course }) {
   })
   const [state, run, fail] = useSave()
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
+  const [savedTeachers, setSavedTeachers] = useState(() => (course.course_instructors || []).map(ci => ci.instructor_id))
+  const [teachers, setTeachers] = useState(savedTeachers)
   const [itemList, setItemList] = useState(course.course_items || [])
   const items = [...itemList].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
   const missingParts = PARTS.filter(p => !itemList.some(it => it.slug === p.slug))
@@ -210,7 +254,11 @@ function CourseRow({ course }) {
     if (!form.title.trim()) return fail('Add a title.')
     if (form.buyUrl.trim() && !isHttps(form.buyUrl)) return fail('The order form link must start with https://')
     if (form.youtube.trim() && !isHttps(form.youtube)) return fail('The YouTube link must start with https://')
-    return run(() => supabase.from('courses').update({
+    return run(async () => {
+      const t = await saveInstructors(course.id, savedTeachers, teachers)
+      if (t.error) return t
+      setSavedTeachers(teachers)
+      return supabase.from('courses').update({
       title: form.title.trim(),
       subtitle: form.subtitle.trim() || null,
       price_egp: price,
@@ -222,7 +270,8 @@ function CourseRow({ course }) {
       icon: form.icon.trim() || null,
       topics_list: textToTopics(form.topics),
       published: form.published,
-    }).eq('id', course.id).select('id'))
+    }).eq('id', course.id).select('id')
+    })
   }
 
   return (
@@ -268,6 +317,9 @@ function CourseRow({ course }) {
               <textarea className={inputCls} rows={4} value={form.topics} onChange={set('topics')} />
             </Field>
           </div>
+          <Field label="Taught by (shown on the store card)">
+            <InstructorPicker instructors={instructors} value={teachers} onChange={setTeachers} />
+          </Field>
           <div className="flex flex-wrap items-center gap-4">
             <Toggle checked={form.published} onChange={v => setForm(f => ({ ...f, published: v }))} label={form.published ? 'Shown in the store' : 'Hidden from the store'} />
             <SaveButton state={state} onClick={save} label="Save module" />
@@ -384,12 +436,13 @@ function AddPartRow({ courseId, options, onAdded }) {
 
 /* A brand-new module: level, title, prices, order link, its tests and finals,
    and whether students can see it yet. */
-function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
+function NewModuleForm({ instructors, defaultLevel, universityId, onCancel, onCreated }) {
   const [form, setForm] = useState({
     level: defaultLevel, title: '', subtitle: '', description: '', icon: '📚', topics: '',
     price: '', oldPrice: '', bundlePrice: '', buyUrl: '', published: true,
   })
   const [parts, setParts] = useState(PARTS.map(p => ({ ...p, include: true, title: p.label, price: '' })))
+  const [teachers, setTeachers] = useState([])
   const [state, run, fail] = useSave()
   const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }))
   const setPart = (slug, patch) => setParts(ps => ps.map(p => (p.slug === slug ? { ...p, ...patch } : p)))
@@ -430,6 +483,15 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
       if (c.error || !c.data?.length) return c
       const row = c.data[0]
 
+      if (teachers.length) {
+        const t = await saveInstructors(row.id, [], teachers)
+        if (t.error) {
+          created = { ...row, course_items: [] }
+          return { error: new Error(`The module was saved but hidden, and its instructors were not added: ${t.error.message}`) }
+        }
+      }
+      const rowWithTeachers = { ...row, course_instructors: teachers.map(id => ({ instructor_id: id })) }
+
       let items = []
       if (chosen.length) {
         const it = await supabase.from('course_items').insert(chosen.map(p => ({
@@ -437,7 +499,7 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
           price_egp: toPrice(p.price), order_index: p.order, published: true,
         }))).select('id, title, slug, price_egp, published, order_index')
         if (it.error) {
-          created = { ...row, course_items: [] }
+          created = { ...rowWithTeachers, course_items: [] }
           return { error: new Error(`The module was saved but hidden, and its tests were not added: ${it.error.message}`) }
         }
         items = it.data || []
@@ -446,11 +508,11 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
       if (form.published) {
         const u = await supabase.from('courses').update({ published: true }).eq('id', row.id).select('id')
         if (u.error || !u.data?.length) {
-          created = { ...row, course_items: items }
+          created = { ...rowWithTeachers, course_items: items }
           return { error: new Error('The module was saved but is still hidden. Open it below and switch it on.') }
         }
       }
-      created = { ...row, published: form.published, course_items: items }
+      created = { ...rowWithTeachers, published: form.published, course_items: items }
       return { data: [created] }
     })
     if (created) onCreated(created, ok ? '' : 'The module was added, but not everything saved. Open it below to finish it.')
@@ -491,6 +553,9 @@ function NewModuleForm({ defaultLevel, universityId, onCancel, onCreated }) {
           <Field label="Whole-module price (EGP)"><input className={inputCls} value={form.bundlePrice} onChange={set('bundlePrice')} inputMode="numeric" /></Field>
         </div>
         <Field label="Order form link"><input className={inputCls} value={form.buyUrl} onChange={set('buyUrl')} placeholder="https://forms.gle/…" /></Field>
+        <Field label="Taught by (shown on the store card)">
+          <InstructorPicker instructors={instructors} value={teachers} onChange={setTeachers} />
+        </Field>
 
         <div className="pt-2">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Tests and finals in this module</p>
