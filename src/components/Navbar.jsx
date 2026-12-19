@@ -26,7 +26,7 @@ export default function Navbar() {
   const { user, isLoggedIn, isAdmin, logout } = useAuth()
   const cartCount = useCart().length
 
-  const isHome = location.pathname === '/'
+  const isHome = location.pathname === '/' || location.pathname === '/home-preview'
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
