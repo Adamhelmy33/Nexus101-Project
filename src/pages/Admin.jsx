@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2,
+  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getAllUsers, getActiveViewers } from '../lib/auth'
 import Logo from '../components/Logo'
 import { describeProgramme } from '../data/programmes'
+import { buildXlsx, downloadBlob } from '../lib/xlsx'
 import StoreLevelsPanel from './admin/StoreLevelsPanel'
 import ModulesPanel from './admin/ModulesPanel'
 import TeamPanel from './admin/TeamPanel'
@@ -52,6 +53,35 @@ function formatHighSchool(slug) {
 function formatReferral(slug) {
   if (!slug) return '—'
   return REFERRAL_LABELS[slug] || slug
+}
+
+const SUBJECT_LABELS = { engineering: 'Engineering', physiotherapy: 'Physiotherapy', pharmacy: 'Pharmacy' }
+const LEVEL_LABELS = { ifp: 'IFP', 'level-4': 'Level 4', 'level-5': 'Level 5' }
+const dateText = (v) => (v ? new Date(v).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '')
+
+/* Every registered user as one Excel sheet, newest first. */
+function downloadStudents(users) {
+  const rows = [[
+    'Name', 'Email', 'WhatsApp', 'Subject', 'Year', 'Programme', 'Returning student',
+    'High school', 'How they heard about us', 'Registered', 'Last on the site', 'Purchases', 'Account',
+  ]]
+  users.forEach(u => rows.push([
+    u.name || '',
+    u.email || '',
+    u.whatsappNumber || '',
+    SUBJECT_LABELS[u.majorSubject] || u.majorSubject || '',
+    LEVEL_LABELS[u.majorStudyLevel] || u.majorStudyLevel || '',
+    describeProgramme(u.programme, u.programmeLevel) || '',
+    u.isReturningStudent === true ? 'Yes' : u.isReturningStudent === false ? 'No' : '',
+    u.highSchoolSystem ? formatHighSchool(u.highSchoolSystem) : '',
+    u.referralSource ? formatReferral(u.referralSource) : '',
+    dateText(u.registeredAt),
+    dateText(u.lastSeenAt),
+    (u.purchases || []).length,
+    u.isAdmin ? 'Admin' : 'Student',
+  ]))
+  const today = new Date().toISOString().slice(0, 10)
+  downloadBlob(buildXlsx(rows, 'Students'), `nexus101-students-${today}.xlsx`)
 }
 
 export default function Admin() {
@@ -205,13 +235,18 @@ export default function Admin() {
         {/* ── All users list grouped by major ── */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
                     className="mt-8 space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-2xl font-bold text-gray-900" style={{ fontFamily: 'Playfair Display, serif' }}>
                 All registered users
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">{allUsers.length} total users across majors</p>
             </div>
+            <button type="button" onClick={() => downloadStudents(allUsers)} disabled={!allUsers.length}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              style={{ background: '#107c41' }}>
+              <Download className="w-4 h-4" /> Download Excel
+            </button>
           </div>
 
           {groupedUsers.map(group => (
