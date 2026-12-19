@@ -31,6 +31,7 @@ export default function Contact() {
   const [error, setError]     = useState('')
   const [sent, setSent]       = useState(false)
   const [sending, setSending] = useState(false)
+  const [viaEmail, setViaEmail] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
 
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setError('') }
@@ -50,6 +51,16 @@ export default function Contact() {
     setError('')
     try {
       const endpoint = import.meta.env.VITE_FORMSPREE_ENDPOINT
+      if (!endpoint) {
+        // No form service is set up, so open the student's own email app with the message filled in.
+        const lines = [form.message, '', `Name: ${form.name}`, `Email: ${form.email}`]
+        if (form.phone) lines.push(`Phone: ${form.phone}`)
+        const subject = `Nexus 101 website: ${form.subject || 'Message'}`
+        window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`
+        setViaEmail(true)
+        setSent(true)
+        return
+      }
       const body = {
         name:    form.name,
         email:   form.email,
@@ -146,9 +157,13 @@ export default function Contact() {
                   <CheckCircle2 className="w-8 h-8 text-white" strokeWidth={3} />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>
-                  Message sent!
+                  {viaEmail ? 'Your email is ready' : 'Message sent!'}
                 </h3>
-                <p className="text-sm text-gray-500 mb-5">We'll get back to you at <strong>{form.email}</strong>.</p>
+                <p className="text-sm text-gray-500 mb-5">
+                  {viaEmail
+                    ? <>Your email app opened with your message. Press send there, or message us on WhatsApp.</>
+                    : <>We'll get back to you at <strong>{form.email}</strong>.</>}
+                </p>
                 <button
                   onClick={() => { setSent(false); setSending(false); setForm({ name: '', email: '', phone: '', subject: '', message: '' }) }}
                   className="text-sm text-primary font-semibold hover:underline"
@@ -215,6 +230,10 @@ export default function Contact() {
                     <><Send className="w-4 h-4" /> Send message</>
                   )}
                 </button>
+                <p className="text-xs text-gray-400">
+                  We use these details only to reply to you. See our{' '}
+                  <a href="/privacy" className="text-primary hover:underline">Privacy Policy</a>.
+                </p>
               </form>
             )}
           </motion.div>

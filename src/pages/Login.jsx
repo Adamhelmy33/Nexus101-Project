@@ -22,6 +22,7 @@ const INITIAL_FORM = {
   programme: '',
   programmeOther: '',
   level: '',
+  acceptedPolicies: false,
 }
 
 export default function Login() {
@@ -138,6 +139,11 @@ export default function Login() {
       }
       if (!form.level) {
         setError('Please choose your year.')
+        setBusy(false)
+        return
+      }
+      if (!form.acceptedPolicies) {
+        setError('Please agree to the Terms and Conditions and the Privacy Policy.')
         setBusy(false)
         return
       }
@@ -407,6 +413,22 @@ export default function Login() {
                         <option key={o.id} value={o.id}>{o.label}</option>
                       ))}
                     </SelectField>
+
+                    <label className="flex items-start gap-2.5 text-xs text-gray-600 leading-relaxed cursor-pointer mt-1">
+                      <input
+                        type="checkbox"
+                        checked={form.acceptedPolicies}
+                        onChange={e => set('acceptedPolicies', e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-gray-300 accent-[#0047AB] flex-shrink-0"
+                      />
+                      <span>
+                        I agree to the{' '}
+                        <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary font-semibold hover:underline">Terms and Conditions</a>
+                        {' '}and the{' '}
+                        <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary font-semibold hover:underline">Privacy Policy</a>,
+                        and I agree that Nexus 101 uses my details as the Privacy Policy explains, including contacting me on WhatsApp about my orders.
+                      </span>
+                    </label>
                   </>
                 )}
 
