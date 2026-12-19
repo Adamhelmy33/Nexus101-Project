@@ -3,32 +3,12 @@ import { useParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, ShoppingCart, Sparkles,
-  Package, Tag, Loader2, PlayCircle, Plus, Check,
+  Package, Tag, Loader2, PlayCircle,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCatalog } from '../hooks/useCatalog'
-import { useCart, addToCart, removeFromCart, itemKey, usableMap, formAnswer } from '../lib/cart'
-
-/* "Add to cart" / "In cart" toggle for a whole module or one test. */
-function CartToggle({ entry, compact = false }) {
-  const cart = useCart()
-  const key = itemKey(entry.courseSlug, entry.itemId)
-  const inCart = cart.some(i => i.key === key)
-  // A whole module in the cart already covers its single tests.
-  const coveredByModule = entry.itemId && cart.some(i => i.courseSlug === entry.courseSlug && !i.itemId)
-  if (coveredByModule) {
-    return <span className="text-xs text-emerald-700 font-medium px-2">In cart (whole module)</span>
-  }
-  return (
-    <button type="button" onClick={() => (inCart ? removeFromCart(key) : addToCart(entry))}
-      className={`flex items-center gap-1.5 ${compact ? 'px-3 py-2.5' : 'px-4 py-3'} rounded-xl text-sm font-semibold border transition-colors ${inCart
-        ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
-      aria-pressed={inCart}>
-      {inCart ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-      {inCart ? 'In cart' : 'Add to cart'}
-    </button>
-  )
-}
+import { usableMap, formAnswer } from '../lib/cart'
+import CartToggle from '../components/CartToggle'
 
 const ITEM_ICONS = { 'test-1': '📝', 'test-2': '📋', final: '🎯' }
 
@@ -210,7 +190,7 @@ export default function CourseDetail() {
                       </p>
                     )}
                   </div>
-                  {buyFormUrl ? (
+                  {buyFormUrl && !cartFits(null) ? (
                     <a
                       href={buyFormUrl}
                       target="_blank"
@@ -340,7 +320,7 @@ export default function CourseDetail() {
                           <Tag className="w-2.5 h-2.5" /> EGP
                         </p>
                       </div>
-                      {buyFormUrl ? (
+                      {buyFormUrl && !cartFits(item.slug) ? (
                         <a
                           href={buyFormUrl}
                           target="_blank"

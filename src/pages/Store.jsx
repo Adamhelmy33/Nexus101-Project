@@ -8,6 +8,8 @@ import {
 } from 'lucide-react'
 
 import { supabase } from '../lib/supabase'
+import { usableMap, formAnswer, bundleFits } from '../lib/cart'
+import CartToggle from '../components/CartToggle'
 import { useCatalog } from '../hooks/useCatalog'
 import { UH_SUBJECTS } from '../data/constants'
 import WhatsAppGroupPopup from '../components/WhatsAppGroupPopup'
@@ -189,7 +191,30 @@ function TrackCard({ track, subject, uniId }) {
 }
 
 /* ─── Module card ────────────────────────────── */
-function ModuleCard({ course, university }) {
+/* What the store card's Add to cart puts in the cart: the whole module when it
+   has a module price, or its only test. Null when the cart is off for the level
+   or the level's order form has no box for it. */
+function moduleCartEntry(course, cart) {
+  if (!cart?.on) return null
+  const items = cart.items?.[course.id] || []
+  const base = { courseSlug: course.id, courseTitle: course.title, subject: course.subject, level: course.studyLevel }
+  const fits = (slug) => !cart.map || formAnswer(cart.map, course.id, slug) != null
+  if (items.length > 1 && course.bundlePrice != null && fits(null)) {
+    return { entry: { ...base, itemId: null, itemSlug: null, itemTitle: null, price: Number(course.bundlePrice) }, label: 'Add whole module' }
+  }
+  if (items.length === 1 && fits(items[0].slug)) {
+    const it = items[0]
+    return { entry: { ...base, itemId: it.id, itemSlug: it.slug, itemTitle: it.title, price: Number(it.price_egp) }, label: 'Add to cart' }
+  }
+  // Several tests and no module price: each test the form has gets its own row.
+  const rows = items.filter(it => fits(it.slug)).map(it => ({
+    entry: { ...base, itemId: it.id, itemSlug: it.slug, itemTitle: it.title, price: Number(it.price_egp) },
+  }))
+  return rows.length ? { rows } : null
+}
+
+function ModuleCard({ course, university, cart }) {
+  const cartPick = moduleCartEntry(course, cart)
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
 
@@ -248,7 +273,17 @@ function ModuleCard({ course, university }) {
           </ul>
         )}
 
-        <div className="pt-5" style={{ borderTop: '1px solid #f1f5f9' }}>
+        <div className="pt-5 space-y-2.5" style={{ borderTop: '1px solid #f1f5f9' }}>
+          {cartPick?.entry && <CartToggle entry={cartPick.entry} label={cartPick.label} full />}
+          {cartPick?.rows && cartPick.rows.map(r => (
+            <div key={r.entry.itemId} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-800 truncate">{r.entry.itemTitle}</p>
+                <p className="text-xs text-gray-400">{r.entry.price.toLocaleString()} EGP</p>
+              </div>
+              <CartToggle entry={r.entry} compact />
+            </div>
+          ))}
           <Link
             to={`/module/${course.id}`}
             className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white transition-all hover:scale-[1.02] shadow-md"
@@ -266,7 +301,7 @@ function ModuleCard({ course, university }) {
    Only rendered when bundle.is_featured === true.
    Every other bundle uses the plain card below.
    ──────────────────────────────────────────────── */
-function FeaturedBundleCard({ bundle, componentsList, buyFormUrl, listPrice, realPrice, savingsEgp, discountPct }) {
+function FeaturedBundleCard({ bundle, componentsList, buyFormUrl, cartEntry, listPrice, realPrice, savingsEgp, discountPct }) {
   return (
     <div
       style={{
@@ -435,7 +470,9 @@ function FeaturedBundleCard({ bundle, componentsList, buyFormUrl, listPrice, rea
             </p>
           </div>
 
-          {buyFormUrl ? (
+          {cartEntry ? (
+            <CartToggle entry={cartEntry} />
+          ) : buyFormUrl ? (
             <motion.a
               href={buyFormUrl}
               target="_blank"
@@ -549,23 +586,52 @@ export default function Store() {
   const [visibilityReady, setVisibilityReady] = useState(false)
   // Map key: "subject/study_level" → string | null
   const [waGroupUrlMap, setWaGroupUrlMap] = useState({})
+  // Map key: "subject/study_level" → { on, map } for the level's cart
+  const [cartLevels, setCartLevels] = useState({})
+  // Tests of this level's modules, by module slug, so store cards can add to cart
+  const [levelItems, setLevelItems] = useState({})
+  const cartLevel = cartLevels[`${subjectParam}/${trackParam}`]
+  const cartOn = !!cartLevel?.on
+
+  useEffect(() => {
+    if (!cartOn || !subjectParam || !trackParam) { setLevelItems({}); return }
+    let alive = true
+    supabase
+      .from('course_items')
+      .select('id, slug, title, price_egp, order_index, course:courses!inner(slug, subject, study_level)')
+      .eq('published', true)
+      .eq('course.subject', subjectParam)
+      .eq('course.study_level', trackParam)
+      .order('order_index')
+      .then(({ data }) => {
+        if (!alive) return
+        const byCourse = {}
+        ;(data || []).forEach(it => { if (it.course?.slug) (byCourse[it.course.slug] ||= []).push(it) })
+        setLevelItems(byCourse)
+      }, () => {})
+    return () => { alive = false }
+  }, [cartOn, subjectParam, trackParam])
+  const moduleCart = cartOn ? { on: true, map: cartLevel.map, items: levelItems } : null
 
   useEffect(() => {
     async function fetchVisibility() {
       try {
         const { data } = await supabase
           .from('subject_visibility')
-          .select('subject, study_level, visible, whatsapp_group_url')
+          .select('subject, study_level, visible, whatsapp_group_url, cart_enabled, cart_form_url, cart_form_map')
         if (data) {
           const visMap = {}
           const waMap  = {}
+          const cartMap = {}
           data.forEach(row => {
             const key = `${row.subject}/${row.study_level}`
             visMap[key] = row.visible
             waMap[key]  = row.whatsapp_group_url ?? null
+            cartMap[key] = { on: !!row.cart_enabled, map: usableMap(row.cart_form_map, row.cart_form_url) }
           })
           setVisibilityMap(visMap)
           setWaGroupUrlMap(waMap)
+          setCartLevels(cartMap)
         }
       } catch (_) {
         // silently fall through — all subjects remain visible on error
@@ -688,6 +754,7 @@ export default function Store() {
               item_id,
               course:courses (
                 id,
+                slug,
                 title,
                 buy_form_url,
                 bundle_price_egp,
@@ -695,6 +762,7 @@ export default function Store() {
               ),
               item:course_items (
                 id,
+                slug,
                 title,
                 price_egp
               )
@@ -1089,6 +1157,7 @@ export default function Store() {
                           key={course.id}
                           course={course}
                           university={currentUni}
+                          cart={moduleCart}
                         />
                       ))}
                     </motion.div>
@@ -1172,6 +1241,18 @@ export default function Store() {
                         const buyFormUrl = components
                           .find(c => c.course?.buy_form_url)?.course?.buy_form_url ?? null
 
+                        // With the level's cart on, Add to cart takes the place of Buy.
+                        const cartComponents = components
+                          .filter(c => c.course?.slug)
+                          .map(c => ({ courseSlug: c.course.slug, itemSlug: c.item_id ? (c.item?.slug ?? null) : null }))
+                        const cartEntry = cartOn && cartComponents.length > 0 && bundleFits(cartLevel.map, bundle.id, cartComponents)
+                          ? {
+                              courseSlug: `bundle:${bundle.id}`, bundleId: bundle.id, components: cartComponents,
+                              courseTitle: bundle.name, itemId: null, itemTitle: 'Bundle',
+                              subject: bundle.subject, level: bundle.study_level, price: Number(bundle.price_egp || 0),
+                            }
+                          : null
+
                         const isLargeBundle = components.length >= 3
 
                         const listPrice = components.reduce((sum, comp) => {
@@ -1204,6 +1285,7 @@ export default function Store() {
                               bundle={bundle}
                               componentsList={componentsList}
                               buyFormUrl={buyFormUrl}
+                              cartEntry={cartEntry}
                               listPrice={listPrice}
                               realPrice={realPrice}
                               savingsEgp={savingsEgp}
@@ -1267,7 +1349,9 @@ export default function Store() {
                                 </p>
                               </div>
 
-                              {buyFormUrl ? (
+                              {cartEntry ? (
+                                <CartToggle entry={cartEntry} compact />
+                              ) : buyFormUrl ? (
                                 <a
                                   href={buyFormUrl}
                                   target="_blank"
