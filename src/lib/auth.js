@@ -115,6 +115,7 @@ export async function register(formData) {
     highSchoolSystem,
     programme,
     level,
+    acceptedPolicies,
   } = formData || {}
 
   const email = (rawEmail || '').toLowerCase().trim()
@@ -136,6 +137,8 @@ export async function register(formData) {
     return { ok: false, error: 'Please choose your major.' }
   if (!level)
     return { ok: false, error: 'Please choose your year.' }
+  if (!acceptedPolicies)
+    return { ok: false, error: 'Please agree to the Terms and Conditions and the Privacy Policy.' }
 
   // major_subject / major_study_level hold the Nexus track (empty for majors Nexus doesn't teach yet);
   // programme / programme_level hold exactly what the student picked.
@@ -158,6 +161,9 @@ export async function register(formData) {
           major_study_level: majorStudyLevel,
           programme,
           programme_level: level,
+          // Proof of consent: when the student ticked the box, and which policy text they saw.
+          accepted_policies_at: new Date().toISOString(),
+          policy_version: '2026-12-19',
         },
       },
     }))
