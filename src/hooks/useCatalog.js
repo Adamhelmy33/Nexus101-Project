@@ -49,7 +49,7 @@ function normalizeDbCourse(row, idx) {
     buy_form_url: row.buy_form_url ?? staticMatch?.buy_form_url ?? null,
     free_revision_youtube_url: row.free_revision_youtube_url ?? null,
     instructors: (row.course_instructors && row.course_instructors.length > 0)
-      ? row.course_instructors.map(ci => ci.instructor).filter(Boolean).map(ins => ({
+      ? row.course_instructors.map(ci => ci.instructor).filter(ins => ins && ins.visible !== false).map(ins => ({
           id: ins.slug,
           name: ins.name,
           initials: ins.initials,
