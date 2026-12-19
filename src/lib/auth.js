@@ -36,7 +36,7 @@ async function loadUserWithProfile(authUser) {
   try {
     const { data, error } = await supabase
       .from('profiles')
-      .select('email, name, role')
+      .select('email, name, role, whatsapp_number')
       .eq('id', authUser.id)
       .maybeSingle()
     if (error) console.warn('[auth] profile fetch failed:', error.message)
@@ -62,6 +62,7 @@ async function loadUserWithProfile(authUser) {
     email:        profile?.email || authUser.email,
     name:         profile?.name || authUser.user_metadata?.name || '',
     isAdmin:      profile?.role === 'admin',
+    whatsappNumber: profile?.whatsapp_number || '',
     purchases:    purchases.map(p => ({
       courseId:    p.course_id,
       itemId:      p.item_id ?? null,
