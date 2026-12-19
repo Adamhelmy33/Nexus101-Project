@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import Navbar          from './components/Navbar'
 import Footer          from './components/Footer'
 import WhatsAppButton  from './components/WhatsAppButton'
+import CartButton      from './components/CartButton'
 import ProtectedRoute  from './components/ProtectedRoute'
 import ScrollProgress  from './components/ScrollProgress'
 import BackToTop       from './components/BackToTop'
@@ -123,6 +124,7 @@ export default function App() {
       {!noNavFooter && <Footer />}
       {!noChrome     && <BackToTop />}
       {!noChrome     && <WhatsAppButton />}
+      {!noChrome     && <CartButton />}
     </div>
   )
 }
