@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCatalog } from '../hooks/useCatalog'
-import { useCart, addToCart, removeFromCart, itemKey } from '../lib/cart'
+import { useCart, addToCart, removeFromCart, itemKey, usableMap, formAnswer } from '../lib/cart'
 
 /* "Add to cart" / "In cart" toggle for a whole module or one test. */
 function CartToggle({ entry, compact = false }) {
@@ -46,6 +46,7 @@ export default function CourseDetail() {
   const [itemsLoading, setItemsLoading] = useState(true)
   const [freeRevisionUrl, setFreeRevisionUrl] = useState(null)
   const [cartOn, setCartOn] = useState(false)
+  const [formMap, setFormMap] = useState(null)   // matches site picks to the level's order form
 
   const course = courses.find(c => c.id === courseId) ?? null
 
@@ -74,11 +75,12 @@ export default function CourseDetail() {
       if (course?.subject && course?.studyLevel) {
         const { data: lv } = await supabase
           .from('subject_visibility')
-          .select('cart_enabled')
+          .select('cart_enabled, cart_form_url, cart_form_map')
           .eq('subject', course.subject)
           .eq('study_level', course.studyLevel)
           .maybeSingle()
         setCartOn(!!lv?.cart_enabled)
+        setFormMap(usableMap(lv?.cart_form_map, lv?.cart_form_url))
       }
 
       const { data, error } = await supabase
@@ -124,6 +126,8 @@ export default function CourseDetail() {
 
   const buyFormUrl    = course.buy_form_url ?? null
   const cartBase      = { courseSlug: course.id, courseTitle: course.title, subject: course.subject, level: course.studyLevel }
+  // With a matched order form, only picks that the form has a box for go in the cart.
+  const cartFits      = (itemSlug) => cartOn && (!formMap || formAnswer(formMap, course.id, itemSlug) != null)
 
   return (
     <div className="min-h-screen pt-24 pb-16" style={{ background: '#f8faff' }}>
@@ -217,10 +221,10 @@ export default function CourseDetail() {
                       <ShoppingCart className="w-4 h-4" /> Buy Bundle
                     </a>
                   ) : null}
-                  {cartOn && (
-                    <CartToggle entry={{ ...cartBase, itemId: null, itemTitle: null, price: Number(bundlePrice) }} />
+                  {cartFits(null) && (
+                    <CartToggle entry={{ ...cartBase, itemId: null, itemSlug: null, itemTitle: null, price: Number(bundlePrice) }} />
                   )}
-                  {buyFormUrl || cartOn ? null : (
+                  {buyFormUrl || cartFits(null) ? null : (
                     <button
                       disabled
                       className="flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-all shadow-md opacity-50 cursor-not-allowed"
@@ -347,10 +351,10 @@ export default function CourseDetail() {
                           <ShoppingCart className="w-4 h-4" /> Buy
                         </a>
                       ) : null}
-                      {cartOn && (
-                        <CartToggle compact entry={{ ...cartBase, itemId: item.id, itemTitle: item.title, price: Number(item.price_egp) }} />
+                      {cartFits(item.slug) && (
+                        <CartToggle compact entry={{ ...cartBase, itemId: item.id, itemSlug: item.slug, itemTitle: item.title, price: Number(item.price_egp) }} />
                       )}
-                      {buyFormUrl || cartOn ? null : (
+                      {buyFormUrl || cartFits(item.slug) ? null : (
                         <button
                           disabled
                           className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow opacity-50 cursor-not-allowed"
