@@ -3,7 +3,7 @@ import { ShoppingCart, X, Trash2, ExternalLink, Copy, Check } from 'lucide-react
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { UH_SUBJECTS } from '../data/constants'
-import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl, OPEN_CART_EVENT } from '../lib/cart'
+import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl, OPEN_CART_EVENT, recordCheckout } from '../lib/cart'
 
 const levelLabel = (subject, level) => {
   const s = UH_SUBJECTS.find(x => x.id === subject)
@@ -116,6 +116,7 @@ function LevelCheckout({ group, level, loading, user }) {
     const copying = map ? Promise.resolve() : copyOrder()
     const win = window.open(target, '_blank')
     if (win) win.opener = null
+    if (user) recordCheckout(group)
     await copying
     if (!win) window.location.href = target
   }
