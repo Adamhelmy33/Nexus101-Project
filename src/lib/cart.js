@@ -36,12 +36,16 @@ if (typeof window !== 'undefined') {
 export const levelKey = (subject, level) => `${subject}/${level}`
 export const itemKey = (courseSlug, itemId) => (itemId ? `${courseSlug}#${itemId}` : courseSlug)
 
+/* The modules a cart entry covers: one for a module or a test, several for a bundle. */
+export const modulesOf = (entry) => (entry.components ? entry.components.map(c => c.courseSlug) : [entry.courseSlug])
+
 export function addToCart(entry) {
   const key = itemKey(entry.courseSlug, entry.itemId)
-  let next = items.filter(i => i.key !== key)
   // One pick per module, because each order form takes one choice per module:
-  // a whole module or one test replaces anything else from the same module.
-  next = next.filter(i => i.courseSlug !== entry.courseSlug)
+  // a whole module, one test or a bundle replaces anything else that covers
+  // the same module.
+  const mine = new Set(modulesOf(entry))
+  const next = items.filter(i => i.key !== key && !modulesOf(i).some(m => mine.has(m)))
   write([...next, { ...entry, key, addedAt: Date.now() }])
 }
 
@@ -108,16 +112,43 @@ export function formAnswer(map, courseSlug, itemSlug) {
 }
 
 /* The level's form address with the cart's picks (and the student's details) filled in. */
+/* Can this bundle go in the cart? Yes when the form has a bundle answer for it
+   (map.bundles), or a box for every module and test inside it. */
+export function bundleFits(map, bundleId, components) {
+  if (!map) return true
+  if (map.bundles?.[bundleId]) return true
+  return components.length > 0 && components.every(c => formAnswer(map, c.courseSlug, c.itemSlug) != null)
+}
+
+/* The form answer for each question, worked out from everything in the cart. */
+function formPicks(map, group) {
+  const picks = {}
+  group.items.forEach(i => {
+    if (i.components) {
+      const own = map.bundles?.[i.bundleId]
+      if (own) picks._bundles = own
+      else i.components.forEach(c => { picks[c.courseSlug] = formAnswer(map, c.courseSlug, c.itemSlug) })
+    } else {
+      picks[i.courseSlug] = formAnswer(map, i.courseSlug, i.itemId ? i.itemSlug : null)
+    }
+  })
+  return picks
+}
+
 export function prefilledFormUrl(map, group, user) {
   const q = new URLSearchParams({ usp: 'pp_url' })
   if (map.name && user?.name) q.append(`entry.${map.name}`, user.name)
   if (map.email && user?.email) q.append(`entry.${map.email}`, user.email)
   if (map.phone && user?.whatsappNumber) q.append(`entry.${map.phone}`, user.whatsappNumber)
+  const picks = formPicks(map, group)
   Object.entries(map.modules).forEach(([slug, m]) => {
-    const pick = group.items.find(i => i.courseSlug === slug)
-    const answer = pick ? formAnswer(map, slug, pick.itemId ? pick.itemSlug : null) : null
+    const answer = picks[slug]
     if (answer) q.append(`entry.${m.entry}`, answer)
     else if (m.none) q.append(`entry.${m.entry}`, m.none)
   })
   return `${map.base}?${q.toString()}`
 }
+
+/* Lets any button (the navbar's View cart, say) open the cart sheet. */
+export const OPEN_CART_EVENT = 'nexus-open-cart'
+export const openCart = () => window.dispatchEvent(new Event(OPEN_CART_EVENT))
