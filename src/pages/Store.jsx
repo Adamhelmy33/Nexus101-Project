@@ -206,7 +206,11 @@ function moduleCartEntry(course, cart) {
     const it = items[0]
     return { entry: { ...base, itemId: it.id, itemSlug: it.slug, itemTitle: it.title, price: Number(it.price_egp) }, label: 'Add to cart' }
   }
-  return null
+  // Several tests and no module price: each test the form has gets its own row.
+  const rows = items.filter(it => fits(it.slug)).map(it => ({
+    entry: { ...base, itemId: it.id, itemSlug: it.slug, itemTitle: it.title, price: Number(it.price_egp) },
+  }))
+  return rows.length ? { rows } : null
 }
 
 function ModuleCard({ course, university, cart }) {
@@ -270,7 +274,16 @@ function ModuleCard({ course, university, cart }) {
         )}
 
         <div className="pt-5 space-y-2.5" style={{ borderTop: '1px solid #f1f5f9' }}>
-          {cartPick && <CartToggle entry={cartPick.entry} label={cartPick.label} full />}
+          {cartPick?.entry && <CartToggle entry={cartPick.entry} label={cartPick.label} full />}
+          {cartPick?.rows && cartPick.rows.map(r => (
+            <div key={r.entry.itemId} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-800 truncate">{r.entry.itemTitle}</p>
+                <p className="text-xs text-gray-400">{r.entry.price.toLocaleString()} EGP</p>
+              </div>
+              <CartToggle entry={r.entry} compact />
+            </div>
+          ))}
           <Link
             to={`/module/${course.id}`}
             className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-white transition-all hover:scale-[1.02] shadow-md"
