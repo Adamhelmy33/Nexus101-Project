@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -8,6 +9,7 @@ import Avatar from '../components/Avatar'
 import WhatsAppTutorButton from '../components/WhatsAppTutorButton'
 import { FOUNDERS, STATS, UH_SUBJECTS } from '../data/constants'
 import { useCatalog } from '../hooks/useCatalog'
+import { supabase } from '../lib/supabase'
 
 /* A calmer home page: one message per section, one accent colour,
    plain white and soft blue backgrounds, and fewer boxes. */
@@ -53,14 +55,21 @@ const OFFER = [
 ]
 
 export default function Home() {
-  const { courses, instructors, loading } = useCatalog()
+  const { instructors, loading } = useCatalog()
   const founder = FOUNDERS[0]
 
-  // Show each subject's years that have modules in the store right now.
-  const subjects = UH_SUBJECTS.map(s => {
-    const tracks = s.tracks.filter(t => courses.some(c => c.subject === s.id && c.studyLevel === t.id))
-    return { ...s, tracks: loading ? s.tracks : tracks }
-  })
+  // Show the years the admin portal has switched on in the store (all of them if that can't be read).
+  const [hidden, setHidden] = useState(() => new Set())
+  useEffect(() => {
+    let alive = true
+    supabase.from('subject_visibility').select('subject, study_level, visible')
+      .then(({ data }) => {
+        if (!alive || !data) return
+        setHidden(new Set(data.filter(r => r.visible === false).map(r => `${r.subject}/${r.study_level}`)))
+      }, () => {})
+    return () => { alive = false }
+  }, [])
+  const subjects = UH_SUBJECTS.map(s => ({ ...s, tracks: s.tracks.filter(t => !hidden.has(`${s.id}/${t.id}`)) }))
 
   return (
     <div className="bg-white">
