@@ -36,6 +36,7 @@ const Team          = page(() => import('./pages/Team'))
 const Contact       = page(() => import('./pages/Contact'))
 const Login         = page(() => import('./pages/Login'))
 const Admin         = page(() => import('./pages/Admin'))
+const Legal         = page(() => import('./pages/Legal'))
 const CourseDetail  = page(() => import('./pages/CourseDetail'))
 const GpaCalculator = page(() => import('./pages/GpaCalculator'))
 
@@ -85,6 +86,9 @@ export default function App() {
           <Route path="/team"    element={<PageTransition><Team /></PageTransition>} />
           <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
           <Route path="/login"   element={<PageTransition><Login /></PageTransition>} />
+          <Route path="/privacy"       element={<PageTransition><Legal /></PageTransition>} />
+          <Route path="/terms"         element={<PageTransition><Legal /></PageTransition>} />
+          <Route path="/refund-policy" element={<PageTransition><Legal /></PageTransition>} />
 
           {/* ── Protected (any logged-in user) ── */}
           {/* Store — all three URL levels + legacy aliases */}
