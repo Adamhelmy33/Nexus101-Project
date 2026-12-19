@@ -548,12 +548,11 @@ export default function Home() {
                     <div className="text-7xl mb-4 select-none">🎯</div>
                     <p className="text-white font-bold text-xl mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>Nexus 101</p>
                     <p className="text-white/70 text-sm">University Revision Specialists</p>
-                    <div className="mt-6 grid grid-cols-2 gap-3">
+                    <div className="mt-6 grid grid-cols-3 gap-3">
                       {[
                         { label: 'Founded', value: '2025' },
                         { label: 'Founders', value: '1' },
                         { label: 'University', value: '1' },
-                        { label: 'Student rating', value: '4.7 ★' },
                       ].map(item => (
                         <div key={item.label} className="glass rounded-xl p-3 text-center">
                           <div className="text-white font-bold text-lg">{item.value}</div>
@@ -562,7 +561,6 @@ export default function Home() {
                       ))}
                     </div>
                     <p className="mt-4 text-white/60 text-[11px] leading-snug max-w-[15rem] mx-auto">
-                      Rating: average of 16 student feedback forms, Season 1 physics session.
                       Pass rate: 32 of 40 students who shared their Test 1 grades scored 50% or more.
                     </p>
                   </div>
