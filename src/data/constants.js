@@ -12,7 +12,6 @@
 
    • FOUNDERS       → the 2 co-founders
    • TEAM           → graphic designer + anyone else
-   • SEED_USERS     → starting accounts (admin password etc.)
    ═══════════════════════════════════════════════ */
 
 /* ── Brand colors (extracted from your blue logo) ─ */
@@ -683,22 +682,3 @@ export const WHATSAPP_NUMBER = '201223262295'   // ← change to your real numbe
 export const WHATSAPP_TUTOR_NUMBER = '201223262295'   // ← can be the same or a separate tutor line
 export const SUPPORT_EMAIL = 'mathsphys101@gmail.com'
 
-/* ── Demo accounts (seed the localStorage DB) ─── */
-export const SEED_USERS = [
-  {
-    email: 'admin@nexus101.com',
-    password: 'nexus2025',                 // ← change before going live!
-    name: 'Admin',
-    isAdmin: true,
-    purchases: [],
-    registeredAt: '2025-01-01T00:00:00.000Z',
-  },
-  {
-    email: 'demo@student.com',
-    password: 'demo123',
-    name: 'Demo Student',
-    isAdmin: false,
-    purchases: [],
-    registeredAt: '2025-01-15T00:00:00.000Z',
-  },
-]
