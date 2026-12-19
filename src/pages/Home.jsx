@@ -553,7 +553,7 @@ export default function Home() {
                         { label: 'Founded', value: '2025' },
                         { label: 'Founders', value: '1' },
                         { label: 'University', value: '1' },
-                        { label: 'Rating', value: '4.9 ★' },
+                        { label: 'Student rating', value: '4.7 ★' },
                       ].map(item => (
                         <div key={item.label} className="glass rounded-xl p-3 text-center">
                           <div className="text-white font-bold text-lg">{item.value}</div>
@@ -561,6 +561,10 @@ export default function Home() {
                         </div>
                       ))}
                     </div>
+                    <p className="mt-4 text-white/60 text-[11px] leading-snug max-w-[15rem] mx-auto">
+                      Rating: average of 16 student feedback forms, Season 1 physics session.
+                      Pass rate: 32 of 40 students who shared their Test 1 grades scored 50% or more.
+                    </p>
                   </div>
                   <div className="absolute -top-4 -right-4 glass-light rounded-2xl px-4 py-2.5 shadow-xl"
                     style={{ border: '1px solid rgba(0,71,171,0.1)' }}>
