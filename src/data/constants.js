@@ -672,7 +672,7 @@ export const INSTRUCTORS = [
 export const STATS = [
   { id: 'students', label: 'Unique Students', value: 54, suffix: '', description: 'enrolled in Season 1' },
   { id: 'sessions', label: 'Sessions Delivered', value: 27, suffix: '', description: 'live revision sessions completed' },
-  { id: 'success', label: 'Exam Pass Rate', value: 80, suffix: '%', description: 'of attending students passed' },
+  { id: 'success', label: 'Exam Pass Rate', value: 80, suffix: '%', description: '32 of 40 students who shared Test 1 grades scored 50%+' },
   { id: 'universities', label: 'Target University', value: 1, suffix: '', description: 'University of Hertfordshire' },
 ]
 
