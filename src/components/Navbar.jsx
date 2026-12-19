@@ -5,6 +5,7 @@ import {
   Menu, X, ShoppingCart, LogOut, LayoutDashboard, ChevronDown,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { useCart, openCart } from '../lib/cart'
 
 const PUBLIC_LINKS = [
   { path: '/',        label: 'Home' },
@@ -23,6 +24,7 @@ export default function Navbar() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, isLoggedIn, isAdmin, logout } = useAuth()
+  const cartCount = useCart().length
 
   const isHome = location.pathname === '/'
 
@@ -140,6 +142,17 @@ export default function Navbar() {
 
             {/* ── Right side ── */}
             <div className="flex items-center gap-2">
+
+              {cartCount > 0 && (
+                <button type="button" onClick={openCart}
+                  className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold shadow-md hover:scale-105 transition-transform"
+                  style={{ background: '#f0a500', color: '#0a1628' }}
+                  aria-label={`View cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}>
+                  <ShoppingCart className="w-4 h-4" />
+                  <span className="hidden sm:inline">View cart</span>
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full text-xs leading-5 text-center text-white" style={{ background: '#0a1628' }}>{cartCount}</span>
+                </button>
+              )}
 
               {!isLoggedIn ? (
                 <>
