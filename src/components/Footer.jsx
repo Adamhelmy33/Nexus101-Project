@@ -15,6 +15,11 @@ const FOOTER_LINKS = {
     { label: 'Physiotherapy (IFP)',     to: '/store/uh/physiotherapy/ifp' },
     { label: 'Pharmacy (IFP)',          to: '/store/uh/pharmacy/ifp' },
   ],
+  Legal: [
+    { label: 'Privacy Policy',       to: '/privacy' },
+    { label: 'Terms and Conditions', to: '/terms' },
+    { label: 'Refund Policy',        to: '/refund-policy' },
+  ],
   Support: [
     { label: 'WhatsApp Support', href: `https://wa.me/${WHATSAPP_NUMBER}` },
     { label: 'Email Us',         href: `mailto:${SUPPORT_EMAIL}` },
@@ -27,7 +32,7 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* ── Top ── */}
-        <div className="py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+        <div className="py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10">
 
           {/* Brand col */}
           <div className="lg:col-span-2">
@@ -102,6 +107,7 @@ export default function Footer() {
           style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
         >
           <p>© {new Date().getFullYear()} Nexus 101. All rights reserved.</p>
+          <p className="text-center">Independent service, not part of or endorsed by the University of Hertfordshire.</p>
           <p>Made with ❤️ for Egyptian students</p>
         </div>
       </div>
