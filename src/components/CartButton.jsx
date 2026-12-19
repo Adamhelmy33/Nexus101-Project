@@ -3,7 +3,7 @@ import { ShoppingCart, X, Trash2, ExternalLink, Copy, Check } from 'lucide-react
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { UH_SUBJECTS } from '../data/constants'
-import { useCart, groupByLevel, removeFromCart, clearLevel, orderText } from '../lib/cart'
+import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl } from '../lib/cart'
 
 const levelLabel = (subject, level) => {
   const s = UH_SUBJECTS.find(x => x.id === subject)
@@ -47,7 +47,7 @@ function CartSheet({ items, onClose }) {
 
   useEffect(() => {
     let alive = true
-    supabase.from('subject_visibility').select('subject, study_level, cart_enabled, cart_form_url')
+    supabase.from('subject_visibility').select('subject, study_level, cart_enabled, cart_form_url, cart_form_map')
       .then(({ data }) => {
         if (!alive) return
         const map = {}
@@ -75,7 +75,7 @@ function CartSheet({ items, onClose }) {
         </div>
         <div className="p-6 space-y-6">
           {groups.map(g => (
-            <LevelCheckout key={g.key} group={g} level={levels?.[g.key]} loading={!levels} studentName={user?.name} />
+            <LevelCheckout key={g.key} group={g} level={levels?.[g.key]} loading={!levels} user={user} />
           ))}
         </div>
       </div>
@@ -83,10 +83,13 @@ function CartSheet({ items, onClose }) {
   )
 }
 
-function LevelCheckout({ group, level, loading, studentName }) {
+function LevelCheckout({ group, level, loading, user }) {
+  const studentName = user?.name
   const [copied, setCopied] = useState(false)
   const label = levelLabel(group.subject, group.level)
   const formUrl = level?.cart_enabled && /^https:\/\//.test(level?.cart_form_url || '') ? level.cart_form_url : null
+  // When the level's form is matched, checkout opens it with the picks already ticked.
+  const map = formUrl ? usableMap(level?.cart_form_map, level.cart_form_url) : null
 
   async function copyOrder() {
     const text = orderText(group, label, studentName)
@@ -103,11 +106,12 @@ function LevelCheckout({ group, level, loading, studentName }) {
   async function checkout() {
     // Start copying the order list, then open the form, both inside the tap,
     // so phones allow the copy and the new tab.
-    const copying = copyOrder()
-    const win = window.open(formUrl, '_blank')
+    const target = map ? prefilledFormUrl(map, group, user) : formUrl
+    const copying = map ? Promise.resolve() : copyOrder()
+    const win = window.open(target, '_blank')
     if (win) win.opener = null
     await copying
-    if (!win) window.location.href = formUrl
+    if (!win) window.location.href = target
   }
 
   return (
@@ -144,15 +148,23 @@ function LevelCheckout({ group, level, loading, studentName }) {
               style={{ background: 'linear-gradient(135deg, #f0a500, #d97706)' }}>
               <ExternalLink className="w-4 h-4" /> Checkout: go to the order form
             </button>
-            <button type="button" onClick={copyOrder}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50">
-              {copied ? <><Check className="w-4 h-4 text-emerald-600" /> Order list copied</> : <><Copy className="w-4 h-4" /> Copy my order list</>}
-            </button>
-            <p className="text-xs text-gray-400">
-              {copied
-                ? 'Your order list is copied. Paste it into the form so we know what you picked.'
-                : 'Checkout copies your order list too, so you can paste it into the form.'}
-            </p>
+            {map ? (
+              <p className="text-xs text-gray-400">
+                The form opens with your modules already ticked. Check them, then add your payment details and receipt there.
+              </p>
+            ) : (
+              <>
+                <button type="button" onClick={copyOrder}
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50">
+                  {copied ? <><Check className="w-4 h-4 text-emerald-600" /> Order list copied</> : <><Copy className="w-4 h-4" /> Copy my order list</>}
+                </button>
+                <p className="text-xs text-gray-400">
+                  {copied
+                    ? 'Your order list is copied. Paste it into the form so we know what you picked.'
+                    : 'Checkout copies your order list too, so you can paste it into the form.'}
+                </p>
+              </>
+            )}
           </>
         ) : (
           <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
