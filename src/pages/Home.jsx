@@ -48,6 +48,17 @@ const PROOF = [
   { value: '4.7 ★', label: 'student rating', note: 'Average of 16 student feedback forms from our Season 1 physics session.' },
 ]
 
+/* Season 2, term 1 figures, as of 21 December 2026. From the booking
+   sheets (Season Master) and the website's sign-ups. No money figures. */
+const SEASON2 = [
+  { value: '71', label: 'students this term' },
+  { value: '150', label: 'revision bookings' },
+  { value: '274', label: 'students signed up on the website' },
+  { value: '8', label: 'modules across 3 tracks' },
+  { value: '1 in 3', label: 'students came back for another revision' },
+  { value: '7', label: 'instructors taught this term' },
+]
+
 const OFFER = [
   { icon: Target, title: 'Built around your exam', text: 'Every revision follows your module\'s UH syllabus, so you only study what is tested.' },
   { icon: FileText, title: 'Videos, past papers and PDF sheets', text: 'Short video revisions, past-paper walkthroughs and revision sheets for each module.' },
@@ -156,6 +167,21 @@ export default function Home() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── Season 2 so far ── */}
+      <section className="py-20 sm:py-24" style={{ background: '#f8faff' }}>
+        <div className="max-w-6xl mx-auto px-5 sm:px-6">
+          <SectionHead title="Season 2 so far" text="Our first term of Season 2, up to 21 December 2026." />
+          <Reveal className="grid grid-cols-2 lg:grid-cols-3 gap-y-10 gap-x-6">
+            {SEASON2.map(p => (
+              <div key={p.label} className="border-l-2 pl-5" style={{ borderColor: '#0047AB' }}>
+                <p className="text-4xl sm:text-5xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>{p.value}</p>
+                <p className="text-sm text-gray-500">{p.label}</p>
+              </div>
+            ))}
+          </Reveal>
         </div>
       </section>
 
