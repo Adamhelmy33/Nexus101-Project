@@ -8,6 +8,7 @@
 
 import { supabase } from './supabase'
 import { nexusTrack } from '../data/programmes'
+import { checkGmail, normalisePhone } from './validate'
 
 
 /* ── No-op kept for backwards compatibility with AuthContext mount ── */
@@ -79,7 +80,7 @@ async function loadUserWithProfile(authUser) {
 export async function login(email, password) {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({
-      email: (email || '').toLowerCase().trim(),
+      email: (email || '').toLowerCase().trim().replace(/@googlemail\.com$/, '@gmail.com'),
       password,
     })
     if (error) return { ok: false, error: error.message || 'Invalid email or password.' }
@@ -118,15 +119,15 @@ export async function register(formData) {
     acceptedPolicies,
   } = formData || {}
 
-  const email = (rawEmail || '').toLowerCase().trim()
-  if (!email || !password || !name)
+  if (!rawEmail || !password || !name)
     return { ok: false, error: 'Please fill in all required fields.' }
-  if (!email.endsWith('@gmail.com'))
-    return { ok: false, error: 'Email address must end with @gmail.com.' }
+  const emailCheck = checkGmail(rawEmail)
+  if (!emailCheck.ok) return { ok: false, error: emailCheck.error }
+  const email = emailCheck.email
   if (password.length < 6)
     return { ok: false, error: 'Password must be at least 6 characters.' }
-  if (!whatsappNumber?.trim())
-    return { ok: false, error: 'Please enter your WhatsApp number.' }
+  const phoneCheck = normalisePhone(whatsappNumber)
+  if (!phoneCheck.ok) return { ok: false, error: phoneCheck.error }
   if (isReturningStudent === undefined || isReturningStudent === null || isReturningStudent === '')
     return { ok: false, error: 'Please indicate if you are a returning student.' }
   if (!referralSource)
@@ -153,7 +154,7 @@ export async function register(formData) {
       options: {
         data: {
           name,
-          whatsapp_number: whatsappNumber.trim(),
+          whatsapp_number: phoneCheck.phone,
           is_returning_student: isReturningBool,
           referral_source: referralSource,
           high_school_system: highSchoolSystem,
@@ -171,7 +172,12 @@ export async function register(formData) {
     console.warn('[auth] signUp threw:', err)
     return { ok: false, error: 'Network error. Please try again.' }
   }
-  if (error) return { ok: false, error: error.message }
+  if (error) {
+    // The database refuses a sign-up that breaks the Gmail or phone rule; Supabase reports that as a generic error.
+    if (/database error saving new user/i.test(error.message || ''))
+      return { ok: false, error: 'We could not create your account. Check that your email is a Gmail address and your WhatsApp number is correct, then try again.' }
+    return { ok: false, error: error.message }
+  }
   if (!data?.user) return { ok: false, error: 'Could not create account.' }
 
   // The handle_new_user() trigger creates the profiles row server-side.

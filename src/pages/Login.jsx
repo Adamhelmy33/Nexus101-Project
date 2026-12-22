@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import Logo from '../components/Logo'
 import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor } from '../data/programmes'
+import { checkGmail, normalisePhone } from '../lib/validate'
 
 const INITIAL_FORM = {
   email: '',
@@ -86,14 +87,15 @@ export default function Login() {
         setBusy(false)
         return
       }
-      const cleanEmail = form.email.trim().toLowerCase()
-      if (!cleanEmail || !cleanEmail.endsWith('@gmail.com')) {
-        setError('Registration requires a @gmail.com email address.')
+      const emailCheck = checkGmail(form.email)
+      if (!emailCheck.ok) {
+        setError(emailCheck.error)
         setBusy(false)
         return
       }
-      if (!form.whatsappNumber.trim()) {
-        setError('Please enter your WhatsApp number.')
+      const phoneCheck = normalisePhone(form.whatsappNumber)
+      if (!phoneCheck.ok) {
+        setError(phoneCheck.error)
         setBusy(false)
         return
       }
@@ -287,7 +289,7 @@ export default function Login() {
                   </Field>
                 )}
 
-                <Field icon={Mail} label="Email address" sublabel={mode === 'register' ? '(Must end in @gmail.com)' : ''}>
+                <Field icon={Mail} label="Email address" sublabel={mode === 'register' ? '(Gmail only, ends in @gmail.com)' : ''}>
                   <input
                     type="email"
                     value={form.email}
@@ -299,14 +301,17 @@ export default function Login() {
                 </Field>
 
                 {mode === 'register' && (
-                  <Field icon={Phone} label="WhatsApp number">
+                  <Field icon={Phone} label="WhatsApp number" sublabel="(11 digits, e.g. 01012345678)">
                     <input
                       type="tel"
+                      inputMode="tel"
                       value={form.whatsappNumber}
                       onChange={e => set('whatsappNumber', e.target.value)}
-                      placeholder="+20 100 000 0000"
+                      placeholder="01012345678"
                       className={inputClass}
+                      autoComplete="tel"
                     />
+                    <span className="text-xs text-gray-500">Outside Egypt? Start with + and your country code.</span>
                   </Field>
                 )}
 
