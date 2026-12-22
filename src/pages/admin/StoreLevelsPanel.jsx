@@ -14,7 +14,7 @@ export default function StoreLevelsPanel() {
 
   async function load() {
     const [sv, fr] = await Promise.all([
-      supabase.from('subject_visibility').select('subject, study_level, visible, whatsapp_group_url, cart_enabled, cart_form_url'),
+      supabase.from('subject_visibility').select('subject, study_level, visible, whatsapp_group_url, cart_enabled, cart_form_url, booking_on_site'),
       supabase.from('level_free_revisions').select('*').order('position').order('created_at'),
     ])
     if (sv.error || fr.error) setLoadError((sv.error || fr.error).message)
@@ -56,6 +56,7 @@ function LevelCard({ subject, track, row, revisions, onChanged }) {
   const [link, setLink] = useState(row?.whatsapp_group_url || '')
   const [cartOn, setCartOn] = useState(!!row?.cart_enabled)
   const [cartForm, setCartForm] = useState(row?.cart_form_url || '')
+  const [onSite, setOnSite] = useState(!!row?.booking_on_site)
   const [state, run, fail] = useSave()
 
   function save() {
@@ -63,7 +64,8 @@ function LevelCard({ subject, track, row, revisions, onChanged }) {
     const form = cartForm.trim()
     if (url && !isHttps(url)) return fail('The WhatsApp link must start with https://')
     if (form && !isHttps(form)) return fail('The cart form link must start with https://')
-    if (cartOn && !form) return fail('Add the cart order form link before turning the cart on.')
+    if (onSite && !cartOn) return fail('Turn the cart on to take bookings on the website.')
+    if (cartOn && !onSite && !form) return fail('Add the cart order form link before turning the cart on.')
     return run(() => supabase.from('subject_visibility').upsert({
       subject: subject.id,
       study_level: track.id,
@@ -71,6 +73,7 @@ function LevelCard({ subject, track, row, revisions, onChanged }) {
       whatsapp_group_url: url || null,
       cart_enabled: cartOn,
       cart_form_url: form || null,
+      booking_on_site: onSite,
     }).select('subject'))
   }
 
@@ -97,7 +100,8 @@ function LevelCard({ subject, track, row, revisions, onChanged }) {
           </p>
           <Toggle checked={cartOn} onChange={setCartOn} label={cartOn ? 'Cart on for this level' : 'Cart off'} />
         </div>
-        <Field label="Cart order form link" hint="Students who check out a cart on this level go to this Google form, with their picks already ticked. A new form link opens the form without ticks until it is matched again.">
+        <Toggle checked={onSite} onChange={setOnSite} label={onSite ? 'Students book on the website' : 'Students book in the Google form'} />
+        <Field label="Cart order form link" hint="Used when students book in the Google form. Students who check out a cart on this level go to this Google form, with their picks already ticked. A new form link opens the form without ticks until it is matched again.">
           <input className={inputCls} value={cartForm} onChange={e => setCartForm(e.target.value)} placeholder="https://forms.gle/…" />
         </Field>
       </div>

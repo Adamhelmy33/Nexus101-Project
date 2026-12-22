@@ -20,6 +20,7 @@ const PAGES = {
           'When you create an account: your name, Gmail address, password, WhatsApp number, your major and year, whether you studied with us before, your high school system and how you heard about Nexus 101. Your password is stored encrypted by our database provider and we never see it.',
           'When you use the site: the time you were last active, so our team can see who is online, and the modules you ordered.',
           'When you check out from the cart: the modules you picked, the total, and your name, email and WhatsApp number from your account, so we can match your order.',
+          'When you book on the website: how you paid, the phone number or account name you paid from, and your payment receipt, so we can confirm the payment.',
           'When you contact us: the name, email, phone number and message you choose to send.',
           'When you open our course files in Google Drive: our team can see the view and download activity on those files.',
         ],
@@ -38,7 +39,7 @@ const PAGES = {
         h: '3. Who can see it',
         items: [
           'The Nexus 101 team members who run accounts and orders.',
-          'The services that run the website for us: Supabase (our database and sign-in), Vercel (website hosting) and Google (order forms and website fonts). Their servers may be outside Egypt.',
+          'The services that run the website for us: Supabase (our database, sign-in and payment receipts), Make (sends your booking to our records), Vercel (website hosting) and Google (order forms, booking records and website fonts). Their servers may be outside Egypt.',
           'WhatsApp and Gmail, when we message you there.',
           'Public authorities, only if the law requires it.',
         ],

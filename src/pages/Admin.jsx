@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download, ShoppingCart, UserPlus, ChevronDown,
+  Users, Activity, LogOut, MessageCircle, Store as StoreIcon, BookOpen, UserSquare2, Download, ShoppingCart, UserPlus, ChevronDown, Inbox,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { getAllUsers, getActiveViewers } from '../lib/auth'
@@ -12,10 +12,12 @@ import StoreLevelsPanel from './admin/StoreLevelsPanel'
 import ModulesPanel from './admin/ModulesPanel'
 import TeamPanel from './admin/TeamPanel'
 import OrdersPanel from './admin/OrdersPanel'
+import BookingsPanel from './admin/BookingsPanel'
 
 const TABS = [
   { id: 'students', label: 'Students', icon: Users, blurb: 'Registered students and who is online.' },
   { id: 'new', label: 'New sign-ups', icon: UserPlus, blurb: 'Students who created an account in the last 7 days, newest first.' },
+  { id: 'bookings', label: 'Bookings', icon: Inbox, blurb: 'Bookings sent from the website, with receipts and payment details.' },
   { id: 'orders', label: 'Orders', icon: ShoppingCart, blurb: 'Every cart checkout, with the student, picks and total.' },
   { id: 'levels', label: 'Store levels', icon: StoreIcon, blurb: 'Show or hide levels, WhatsApp group links and free revision videos.' },
   { id: 'modules', label: 'Modules & prices', icon: BookOpen, blurb: 'Module titles, prices, order form links and bundles.' },
@@ -251,6 +253,7 @@ export default function Admin() {
         {tab === 'modules' && <ModulesPanel />}
         {tab === 'team' && <TeamPanel />}
         {tab === 'orders' && <OrdersPanel />}
+        {tab === 'bookings' && <BookingsPanel />}
         {tab === 'new' && <NewSignups users={allUsers} activeViewers={activeViewers} loading={loading} />}
 
         {tab === 'students' && (<>

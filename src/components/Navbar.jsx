@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Menu, X, ShoppingCart, LogOut, LayoutDashboard, ChevronDown,
+  Menu, X, ShoppingCart, LogOut, LayoutDashboard, ChevronDown, FolderOpen,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart, openCart } from '../lib/cart'
@@ -206,6 +206,9 @@ export default function Navbar() {
                           <p className="text-sm font-semibold text-gray-900 truncate">{user.name}</p>
                           <p className="text-xs text-gray-500 truncate">{user.email}</p>
                         </div>
+                        <Link to="/my-modules" className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50">
+                          <FolderOpen className="w-4 h-4 text-primary" /> My modules
+                        </Link>
 {isAdmin && (
                           <Link to="/admin-nexus" className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50">
                             <LayoutDashboard className="w-4 h-4 text-primary" /> Admin Dashboard
@@ -268,6 +271,9 @@ export default function Navbar() {
 
               {isLoggedIn && (
                 <>
+                  <Link to="/my-modules" className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-primary/10 hover:text-primary">
+                    <FolderOpen className="w-4 h-4" /> My modules
+                  </Link>
 {isAdmin && (
                     <Link to="/admin-nexus" className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium text-gray-700 hover:bg-primary/10 hover:text-primary">
                       <LayoutDashboard className="w-4 h-4" /> Admin

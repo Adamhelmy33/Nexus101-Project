@@ -10,6 +10,8 @@ import {
 import { supabase } from '../lib/supabase'
 import { usableMap, formAnswer, bundleFits } from '../lib/cart'
 import CartToggle from '../components/CartToggle'
+import { useDiscounts, priceFor } from '../lib/discounts'
+import Price from '../components/Price'
 import { useCatalog } from '../hooks/useCatalog'
 import { UH_SUBJECTS } from '../data/constants'
 import WhatsAppGroupPopup from '../components/WhatsAppGroupPopup'
@@ -215,6 +217,8 @@ function moduleCartEntry(course, cart) {
 
 function ModuleCard({ course, university, cart }) {
   const cartPick = moduleCartEntry(course, cart)
+  const discounts = cart?.discounts
+  const own = cartPick?.entry ? priceFor(cartPick.entry, discounts) : null
   const ref = useRef(null)
   const inView = useInView(ref, { once: true, margin: '-60px' })
 
@@ -274,12 +278,13 @@ function ModuleCard({ course, university, cart }) {
         )}
 
         <div className="pt-5 space-y-2.5" style={{ borderTop: '1px solid #f1f5f9' }}>
+          {cartPick?.entry && own.price < own.full && <div className="text-right"><Price {...own} /></div>}
           {cartPick?.entry && <CartToggle entry={cartPick.entry} label={cartPick.label} full />}
           {cartPick?.rows && cartPick.rows.map(r => (
             <div key={r.entry.itemId} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-3 py-2">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-gray-800 truncate">{r.entry.itemTitle}</p>
-                <p className="text-xs text-gray-400">{r.entry.price.toLocaleString()} EGP</p>
+                <Price {...priceFor(r.entry, discounts)} className="text-xs text-gray-500" />
               </div>
               <CartToggle entry={r.entry} compact />
             </div>
@@ -611,14 +616,15 @@ export default function Store() {
       }, () => {})
     return () => { alive = false }
   }, [cartOn, subjectParam, trackParam])
-  const moduleCart = cartOn ? { on: true, map: cartLevel.map, items: levelItems } : null
+  const discounts = useDiscounts(cartOn && cartLevel.onSite)
+  const moduleCart = cartOn ? { on: true, map: cartLevel.map, items: levelItems, discounts } : null
 
   useEffect(() => {
     async function fetchVisibility() {
       try {
         const { data } = await supabase
           .from('subject_visibility')
-          .select('subject, study_level, visible, whatsapp_group_url, cart_enabled, cart_form_url, cart_form_map')
+          .select('subject, study_level, visible, whatsapp_group_url, cart_enabled, cart_form_url, cart_form_map, booking_on_site')
         if (data) {
           const visMap = {}
           const waMap  = {}
@@ -627,7 +633,7 @@ export default function Store() {
             const key = `${row.subject}/${row.study_level}`
             visMap[key] = row.visible
             waMap[key]  = row.whatsapp_group_url ?? null
-            cartMap[key] = { on: !!row.cart_enabled, map: usableMap(row.cart_form_map, row.cart_form_url) }
+            cartMap[key] = { on: !!row.cart_enabled, onSite: !!row.booking_on_site, map: row.booking_on_site ? null : usableMap(row.cart_form_map, row.cart_form_url) }
           })
           setVisibilityMap(visMap)
           setWaGroupUrlMap(waMap)

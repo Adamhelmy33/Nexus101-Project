@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ShoppingCart, X, Trash2, ExternalLink, Copy, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { UH_SUBJECTS } from '../data/constants'
 import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl, OPEN_CART_EVENT, recordCheckout } from '../lib/cart'
+import { useDiscounts, priceFor } from '../lib/discounts'
+import Price from './Price'
 
 const levelLabel = (subject, level) => {
   const s = UH_SUBJECTS.find(x => x.id === subject)
@@ -17,6 +20,24 @@ export default function CartButton() {
   const items = useCart()
   const [open, setOpen] = useState(false)
   const count = items.length
+  const [levels, setLevels] = useState(null)   // "subject/level" → { cart_enabled, cart_form_url }
+
+  useEffect(() => {
+    if (!count) return
+    let alive = true
+    supabase.from('subject_visibility').select('subject, study_level, cart_enabled, cart_form_url, cart_form_map, booking_on_site')
+      .then(({ data }) => {
+        if (!alive) return
+        const map = {}
+        ;(data || []).forEach(r => { map[`${r.subject}/${r.study_level}`] = r })
+        setLevels(map)
+      })
+    return () => { alive = false }
+  }, [count > 0])
+  // A student's own prices show only on levels booked on the website.
+  const onSite = (i) => !!levels?.[`${i.subject}/${i.level}`]?.booking_on_site
+  const discounts = useDiscounts(items.some(onSite))
+  const priced = items.map(i => ({ ...i, ...(onSite(i) ? priceFor(i, discounts) : { full: Number(i.price || 0) }) }))
 
   useEffect(() => { if (!count) setOpen(false) }, [count])
   // The navbar's View cart button opens the same sheet.
@@ -27,7 +48,7 @@ export default function CartButton() {
   }, [])
   if (!count) return null
 
-  const total = items.reduce((s, i) => s + Number(i.price || 0), 0)
+  const total = priced.reduce((s, i) => s + Number(i.price || 0), 0)
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
@@ -41,28 +62,14 @@ export default function CartButton() {
         </span>
         <span className="text-sm">{total.toLocaleString()} EGP</span>
       </button>
-      {open && <CartSheet items={items} onClose={() => setOpen(false)} />}
+      {open && <CartSheet items={priced} levels={levels} onClose={() => setOpen(false)} />}
     </>
   )
 }
 
-function CartSheet({ items, onClose }) {
+function CartSheet({ items, levels, onClose }) {
   const { user } = useAuth()
   const groups = groupByLevel(items)
-  const [levels, setLevels] = useState(null)   // "subject/level" → { cart_enabled, cart_form_url }
-
-  useEffect(() => {
-    let alive = true
-    supabase.from('subject_visibility').select('subject, study_level, cart_enabled, cart_form_url, cart_form_map')
-      .then(({ data }) => {
-        if (!alive) return
-        const map = {}
-        ;(data || []).forEach(r => { map[`${r.subject}/${r.study_level}`] = r })
-        setLevels(map)
-      })
-    return () => { alive = false }
-  }, [])
-
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
@@ -81,7 +88,7 @@ function CartSheet({ items, onClose }) {
         </div>
         <div className="p-6 space-y-6">
           {groups.map(g => (
-            <LevelCheckout key={g.key} group={g} level={levels?.[g.key]} loading={!levels} user={user} />
+            <LevelCheckout key={g.key} group={g} level={levels?.[g.key]} loading={!levels} user={user} onClose={onClose} />
           ))}
         </div>
       </div>
@@ -89,7 +96,9 @@ function CartSheet({ items, onClose }) {
   )
 }
 
-function LevelCheckout({ group, level, loading, user }) {
+function LevelCheckout({ group, level, loading, user, onClose }) {
+  const navigate = useNavigate()
+  const onSite = !!(level?.cart_enabled && level?.booking_on_site)
   const studentName = user?.name
   const [copied, setCopied] = useState(false)
   const label = levelLabel(group.subject, group.level)
@@ -134,7 +143,7 @@ function LevelCheckout({ group, level, loading, user }) {
               <p className="text-sm font-medium text-gray-900 truncate">{i.courseTitle}</p>
               <p className="text-xs text-gray-400">{i.itemTitle || 'Whole module'}</p>
             </div>
-            <p className="text-sm font-semibold text-gray-900 whitespace-nowrap">{Number(i.price || 0).toLocaleString()} EGP</p>
+            <Price {...i} className="text-sm font-semibold text-gray-900" />
             <button type="button" onClick={() => removeFromCart(i.key)} className="p-1.5 rounded-lg hover:bg-red-50" aria-label={`Remove ${i.courseTitle} ${i.itemTitle || ''}`}>
               <Trash2 className="w-4 h-4 text-gray-400" />
             </button>
@@ -148,6 +157,11 @@ function LevelCheckout({ group, level, loading, user }) {
         </div>
         {loading ? (
           <p className="text-xs text-gray-400">Checking the order form…</p>
+        ) : onSite ? (
+          <button type="button" onClick={() => { onClose(); navigate(`/book/${group.key}`) }}
+            className="w-full px-5 py-3 rounded-xl text-sm font-bold shadow-md" style={{ background: '#f0a500', color: '#0a1628' }}>
+            Continue to booking
+          </button>
         ) : formUrl ? (
           <>
             <button type="button" onClick={checkout}

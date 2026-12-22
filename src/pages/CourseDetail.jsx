@@ -3,12 +3,14 @@ import { useParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   ArrowLeft, ShoppingCart, Sparkles,
-  Package, Tag, Loader2, PlayCircle,
+  Package, Loader2, PlayCircle,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useCatalog } from '../hooks/useCatalog'
 import { usableMap, formAnswer } from '../lib/cart'
 import CartToggle from '../components/CartToggle'
+import { useDiscounts, priceFor } from '../lib/discounts'
+import Price from '../components/Price'
 
 const ITEM_ICONS = { 'test-1': '📝', 'test-2': '📋', final: '🎯' }
 
@@ -26,6 +28,8 @@ export default function CourseDetail() {
   const [itemsLoading, setItemsLoading] = useState(true)
   const [freeRevisionUrl, setFreeRevisionUrl] = useState(null)
   const [cartOn, setCartOn] = useState(false)
+  const [onSite, setOnSite] = useState(false)
+  const discounts = useDiscounts(onSite)
   const [formMap, setFormMap] = useState(null)   // matches site picks to the level's order form
 
   const course = courses.find(c => c.id === courseId) ?? null
@@ -55,12 +59,13 @@ export default function CourseDetail() {
       if (course?.subject && course?.studyLevel) {
         const { data: lv } = await supabase
           .from('subject_visibility')
-          .select('cart_enabled, cart_form_url, cart_form_map')
+          .select('cart_enabled, cart_form_url, cart_form_map, booking_on_site')
           .eq('subject', course.subject)
           .eq('study_level', course.studyLevel)
           .maybeSingle()
         setCartOn(!!lv?.cart_enabled)
-        setFormMap(usableMap(lv?.cart_form_map, lv?.cart_form_url))
+        setOnSite(!!(lv?.cart_enabled && lv?.booking_on_site))
+        setFormMap(lv?.booking_on_site ? null : usableMap(lv?.cart_form_map, lv?.cart_form_url))
       }
 
       const { data, error } = await supabase
@@ -315,10 +320,7 @@ export default function CourseDetail() {
                     {/* Price + action */}
                     <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4 flex-shrink-0">
                       <div className="text-right">
-                        <p className="font-bold text-gray-900">{Number(item.price_egp).toLocaleString()}</p>
-                        <p className="text-[10px] text-gray-400 uppercase tracking-widest flex items-center gap-1 justify-end">
-                          <Tag className="w-2.5 h-2.5" /> EGP
-                        </p>
+                        <Price {...priceFor({ ...cartBase, itemId: item.id, itemTitle: item.title, price: Number(item.price_egp) }, discounts)} className="font-bold text-gray-900" />
                       </div>
                       {buyFormUrl && !cartFits(item.slug) ? (
                         <a

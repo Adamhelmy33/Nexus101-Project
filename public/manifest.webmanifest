@@ -16,6 +16,7 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "My modules", "url": "/my-modules", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Store", "url": "/store", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "GPA Calculator", "url": "/gpa-calculator", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]

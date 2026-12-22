@@ -85,7 +85,12 @@ Prices are **read from Supabase**, not from `nexus.config.js` (that file is now 
 
 ## Purchasing Flow
 
-**All purchasing is 100% external.** Every "Buy" button links to `courses.buy_form_url`, which is a Google Form URL. Google Forms are grouped by the 5 subject/track combinations. No payment processing happens in the app.
+**Two ways, chosen per level** with `subject_visibility.booking_on_site` (admin portal → Store levels):
+
+- On: the cart leads to `/book/:subject/:track` (`Book.jsx`). The `submit-booking` edge function prices the picks from the database, saves a `bookings` row and sends the finished row to Make.com, which adds it to the Season Master sheet. Sheet names live in `supabase/functions/submit-booking/sheet.js`.
+- Off: the Google form, as described next.
+
+Every "Buy" button links to `courses.buy_form_url`, which is a Google Form URL. Google Forms are grouped by the 5 subject/track combinations. No payment processing happens in the app.
 
 ## Visibility Controls
 
@@ -114,6 +119,7 @@ Routes are declared in `App.jsx`. `ProtectedRoute` wraps admin routes using `use
 | `/team` | `Team.jsx` | Team/instructor profiles |
 | `/contact` | `Contact.jsx` | Contact form |
 | `/login` | `Login.jsx` | Auth (Supabase) |
+| `/my-modules` | `MyModules.jsx` | The student's own Drive folders, from `student_access` (filled by Make.com when a payment is verified) |
 | `/admin-nexus` | `Admin.jsx` | Admin dashboard — students grouped by major |
 
 ## Signup & Profiles

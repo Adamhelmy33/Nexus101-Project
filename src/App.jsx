@@ -40,6 +40,8 @@ const Admin         = page(() => import('./pages/Admin'))
 const Legal         = page(() => import('./pages/Legal'))
 const CourseDetail  = page(() => import('./pages/CourseDetail'))
 const GpaCalculator = page(() => import('./pages/GpaCalculator'))
+const MyModules     = page(() => import('./pages/MyModules'))
+const Book          = page(() => import('./pages/Book'))
 
 function PageLoader() {
   return (
@@ -70,6 +72,7 @@ export default function App() {
     location.pathname.startsWith('/admin-nexus') ||
     location.pathname === '/login'
   const noNavFooter = noChrome
+  const booking = location.pathname.startsWith('/book/')
 
   return (
     <div className="min-h-screen bg-white">
@@ -101,6 +104,12 @@ export default function App() {
           {/* Free GPA calculator (members only) */}
           <Route path="/gpa-calculator"                     element={<ProtectedRoute><PageTransition><GpaCalculator /></PageTransition></ProtectedRoute>} />
 
+          {/* Booking form for one level's cart */}
+          <Route path="/book/:subject/:track"              element={<ProtectedRoute><PageTransition><Book /></PageTransition></ProtectedRoute>} />
+
+          {/* The student's own folders */}
+          <Route path="/my-modules"                         element={<ProtectedRoute><PageTransition><MyModules /></PageTransition></ProtectedRoute>} />
+
           {/* Module detail */}
           <Route path="/module/:courseId"                   element={<ProtectedRoute><PageTransition><CourseDetail /></PageTransition></ProtectedRoute>} />
 
@@ -129,7 +138,7 @@ export default function App() {
       {!noNavFooter && <Footer />}
       {!noChrome     && <BackToTop />}
       {!noChrome     && <WhatsAppButton />}
-      {!noChrome     && <CartButton />}
+      {!noChrome && !booking && <CartButton />}
       {!noChrome     && <InstallApp />}
     </div>
   )
