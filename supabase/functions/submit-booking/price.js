@@ -34,7 +34,12 @@ export function applyDiscounts(items, discounts) {
     })
     if (best) { out[best.n] = best.p; taken.add(best.n) }
   }
-  return out
+  // extra: what Money main Calc must take off by itself. It already works out
+  // the returning-student and alumni offers, so only the part beyond those.
+  const offers = all.filter((d) => String(d.source).startsWith('offer:'))
+  return out.map((p, n) => ({
+    ...p, extra: p.source && !p.source.startsWith('offer:') ? bestPrice(items[n].full, items[n].part, offers).price - p.price : 0,
+  }))
 }
 
 /* Turns the student's picks into priced lines, using only what the database

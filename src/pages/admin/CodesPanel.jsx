@@ -40,12 +40,12 @@ export default function CodesPanel() {
   }
   async function toggle(c) { await supabase.from('promo_codes').update({ active: !c.active }).eq('code', c.code); load() }
 
-  // What the calculator can't see: code, reward, feedback and hand discounts, per test.
+  // What the calculator takes off for codes, rewards, feedback and hand discounts, per test.
   const given = {}
   uses.filter(b => b.status === 'verified').forEach(b => b.lines.forEach(l => {
-    if (!l.source || l.source.startsWith('offer:')) return
+    if (!(l.extra > 0)) return
     const k = `${l.title}: ${l.pick}`
-    given[k] = (given[k] || 0) + Number(l.full) - Number(l.price)
+    given[k] = (given[k] || 0) + Number(l.extra)
   }))
 
   const Row = ({ c }) => {
@@ -82,8 +82,8 @@ export default function CodesPanel() {
       {promos.length ? <ul className="divide-y divide-gray-100 text-sm">{promos.map(c => <Row key={c.code} c={c} />)}</ul> : <p className="text-sm text-gray-500 mt-1">None yet.</p>}
       <p className="font-semibold text-gray-900 mt-6">Friend codes that were used</p>
       {friends.length ? <ul className="divide-y divide-gray-100 text-sm">{friends.map(c => <Row key={c.code} c={c} />)}</ul> : <p className="text-sm text-gray-500 mt-1">None yet.</p>}
-      <p className="font-semibold text-gray-900 mt-6">Discounts Money main Calc doesn't know about</p>
-      <p className="text-xs text-gray-500">Codes, friend rewards, feedback and hand discounts on verified bookings.</p>
+      <p className="font-semibold text-gray-900 mt-6">Taken off in Money main Calc</p>
+      <p className="text-xs text-gray-500">Codes, friend rewards, feedback and hand discounts on verified bookings. The sheet updates within about an hour.</p>
       {Object.keys(given).length ? <ul className="text-sm mt-2 space-y-1">{Object.entries(given).map(([k, v]) => <li key={k} className="flex justify-between gap-4"><span>{k}</span><span className="font-semibold">{egp(v)}</span></li>)}</ul> : <p className="text-sm text-gray-500 mt-1">None yet.</p>}
     </Panel>
   )
