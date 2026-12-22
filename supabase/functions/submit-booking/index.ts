@@ -34,6 +34,7 @@ function emailHtml(b: any, tab: string, receipt: string) {
 async function sendToSheet(b: any) {
   const key = `${b.subject}/${b.study_level}`
   const tab = TABS[key as keyof typeof TABS].tab
+  const lock = crypto.randomUUID()
   try {
     const { data: hook } = await db.from('server_settings').select('value').eq('name', 'make_booking_url').maybeSingle()
     if (!hook) throw new Error('The Make address is not set')
@@ -44,6 +45,13 @@ async function sendToSheet(b: any) {
       time, name: b.student_name, email: b.student_email, phone: b.whatsapp,
       method: b.payment_method, from: b.transfer_from, receipt: link.signedUrl,
     }, b.answers, b.bundle_name)
+    // One booking at a time, so two never land on the same row.
+    let mine = false
+    for (let i = 0; i < 40 && !mine; i++) {
+      if (i) await new Promise((r) => setTimeout(r, 700))
+      mine = (await db.rpc('take_sheet_lock', { p_holder: lock })).data === true
+    }
+    if (!mine) throw new Error('Other bookings were being written')
     const res = await fetch(hook.value, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -61,6 +69,8 @@ async function sendToSheet(b: any) {
   } catch (err) {
     await db.from('bookings').update({ sheet_status: 'failed', sheet_error: String((err as Error)?.message || err).slice(0, 300) }).eq('id', b.id)
     return false
+  } finally {
+    await db.from('sheet_lock').update({ holder: null }).eq('holder', lock)
   }
 }
 

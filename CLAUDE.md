@@ -87,7 +87,8 @@ Prices are **read from Supabase**, not from `nexus.config.js` (that file is now 
 
 **Two ways, chosen per level** with `subject_visibility.booking_on_site` (admin portal → Store levels):
 
-- On: the cart leads to `/book/:subject/:track` (`Book.jsx`). The `submit-booking` edge function prices the picks from the database, saves a `bookings` row and sends the finished row to Make.com, which adds it to the Season Master sheet. Sheet names live in `supabase/functions/submit-booking/sheet.js`.
+- On: the cart leads to `/book/:subject/:track` (`Book.jsx`). The `submit-booking` edge function prices the picks from the database, saves a `bookings` row and sends the finished row to Make.com, which adds it to the Season Master sheet. Sheet names live in `supabase/functions/submit-booking/sheet.js`. The Make scenario "Website bookings to Season Master" writes the next free row and puts the booking's code in column AD. When a payment is typed Verified, the access scenario reports each shared folder back to the function (`grant`), which fills `student_access` and marks the booking verified.
+- Returning-student prices: `offers`, `past_bookings` and `discount_people` (admin portal → Bookings → Discounts). `price.js` picks the biggest single discount; never on bundles. The site shows it, the function decides it.
 - Off: the Google form, as described next.
 
 Every "Buy" button links to `courses.buy_form_url`, which is a Google Form URL. Google Forms are grouped by the 5 subject/track combinations. No payment processing happens in the app.
