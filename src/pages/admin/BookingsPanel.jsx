@@ -3,6 +3,7 @@ import { FileText, RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { UH_SUBJECTS } from '../../data/constants'
 import DiscountsPanel from './DiscountsPanel'
+import CodesPanel from './CodesPanel'
 import { Field, Panel, SaveButton, inputCls, isHttps, useSave } from './ui'
 
 const levelLabel = (subject, level) => {
@@ -26,7 +27,7 @@ export default function BookingsPanel() {
 
   async function load() {
     const { data, error } = await supabase.from('bookings')
-      .select('id, created_at, student_name, student_email, whatsapp, subject, study_level, lines, full_egp, total_egp, payment_method, transfer_from, receipt_path, status, sheet_status, sheet_error')
+      .select('id, created_at, student_name, student_email, whatsapp, subject, study_level, lines, code, full_egp, total_egp, payment_method, transfer_from, receipt_path, status, sheet_status, sheet_error')
       .order('created_at', { ascending: false }).limit(500)
     setError(error?.message || '')
     setRows(data || [])
@@ -75,7 +76,7 @@ export default function BookingsPanel() {
                   <tr key={r.id} className="align-top">
                     <td className="px-2 py-3 whitespace-nowrap text-gray-500">{when(r.created_at)}</td>
                     <td className="px-2 py-3"><p className="font-medium text-gray-900">{r.student_name}</p><p className="text-xs text-gray-500">{r.student_email}<br />{r.whatsapp}</p></td>
-                    <td className="px-2 py-3 min-w-[200px]"><p className="text-xs text-gray-400">{levelLabel(r.subject, r.study_level)}</p>{r.lines.map((l, i) => <p key={i} className="text-gray-700">{l.title}: {l.pick}{l.price < l.full && <span className="block text-xs text-emerald-700">{l.reason}: {Number(l.price).toLocaleString('en')} instead of {Number(l.full).toLocaleString('en')}</span>}</p>)}</td>
+                    <td className="px-2 py-3 min-w-[200px]"><p className="text-xs text-gray-400">{levelLabel(r.subject, r.study_level)}</p>{r.lines.map((l, i) => <p key={i} className="text-gray-700">{l.title}: {l.pick}{l.price < l.full && <span className="block text-xs text-emerald-700">{l.reason}: {Number(l.price).toLocaleString('en')} instead of {Number(l.full).toLocaleString('en')}</span>}</p>)}{r.code && <p className="text-xs text-gray-500">Code {r.code}</p>}</td>
                     <td className="px-2 py-3 whitespace-nowrap"><p className="font-semibold text-gray-900">{Number(r.total_egp).toLocaleString('en')} EGP</p>{Number(r.total_egp) < Number(r.full_egp) && <p className="text-xs text-gray-500"><s>{Number(r.full_egp).toLocaleString('en')} EGP</s></p>}<p className="text-xs text-gray-500">{r.payment_method}<br />{r.transfer_from}</p></td>
                     <td className="px-2 py-3"><button type="button" onClick={() => openReceipt(r.receipt_path)} className="inline-flex items-center gap-1.5 font-semibold text-blue-700"><FileText className="w-4 h-4" /> Open</button></td>
                     <td className="px-2 py-3 whitespace-nowrap">
@@ -95,6 +96,7 @@ export default function BookingsPanel() {
           </div>
         )}
       </Panel>
+      <CodesPanel />
       <DiscountsPanel />
       <PaymentDetails />
     </div>

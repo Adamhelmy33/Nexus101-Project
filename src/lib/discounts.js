@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { levelKey } from './cart'
 import { sheetPick } from '../../supabase/functions/submit-booking/sheet.js'
-import { bestPrice } from '../../supabase/functions/submit-booking/price.js'
+import { applyDiscounts, bestPrice } from '../../supabase/functions/submit-booking/price.js'
 
 /* The signed-in student's own discounts. Used only to show prices: the
    submit-booking function works them out again from the database. */
@@ -17,6 +17,15 @@ export function useDiscounts(on) {
     return () => { alive = false }
   }, [on, user?.id])
   return list
+}
+
+/* A whole cart level at once, so a one-module reward is counted once. */
+export function priceCart(entries, discounts) {
+  const singles = entries.filter(e => !e.bundleId)
+  const priced = applyDiscounts(singles.map(e => ({
+    full: Number(e.price || 0), part: sheetPick(levelKey(e.subject, e.level), e.courseSlug, e.itemId ? e.itemTitle : null),
+  })), discounts)
+  return entries.map(e => ({ ...e, ...(e.bundleId ? { full: Number(e.price || 0) } : priced[singles.indexOf(e)]) }))
 }
 
 /* { price, full, reason } for a cart entry. Bundles keep their own price. */

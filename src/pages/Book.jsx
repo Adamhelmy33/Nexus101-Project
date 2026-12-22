@@ -7,6 +7,8 @@ import { useCart, groupByLevel, clearLevel } from '../lib/cart'
 import { normalisePhone } from '../lib/validate'
 import { UH_SUBJECTS, WHATSAPP_NUMBER } from '../data/constants'
 import Price from '../components/Price'
+import InviteCard from '../components/InviteCard'
+import { savedCode, saveCode } from '../lib/referral'
 import { PAYMENT_METHODS } from '../../supabase/functions/submit-booking/sheet.js'
 
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'application/pdf': 'pdf' }
@@ -71,14 +73,22 @@ export default function Book() {
 
   const picks = (group?.items || []).map(i => (i.bundleId ? { bundleId: i.bundleId } : { courseSlug: i.courseSlug, itemId: i.itemId || null }))
   const picksKey = JSON.stringify(picks)
+  const [typed, setTyped] = useState(savedCode)
+  const [code, setCode] = useState(typed)   // the code that is applied
   async function getQuote() {
     setQuote(null)
-    const { data, error } = await supabase.functions.invoke('submit-booking', { body: { quote: true, subject, level: track, picks } })
+    const { data, error } = await supabase.functions.invoke('submit-booking', { body: { quote: true, subject, level: track, picks, code } })
     const body = error ? await error.context?.json?.().catch(() => null) : null
     setQuote(error ? { error: body?.error || 'We could not load your price. Check your connection.' } : data)
   }
-  useEffect(() => { if (picks.length) getQuote() }, [picksKey, subject, track, user.id])
+  useEffect(() => { if (picks.length) getQuote() }, [picksKey, code, subject, track, user.id])
   const chosen = method ? pay?.[method] : null
+
+  function applyCode() {
+    const c = typed.trim().toUpperCase()
+    setTyped(c)
+    setCode(c)
+  }
 
   function pickFile(e) {
     const f = e.target.files?.[0]
@@ -96,6 +106,7 @@ export default function Book() {
     if (state.status === 'sending' || !quote?.lines) return
     const fail = (error) => setState({ status: 'idle', error })
     const p = normalisePhone(phone)
+    if (typed.trim().toUpperCase() !== code) return fail('Press Apply to use your code, or clear it.')
     if (!p.ok) return fail(p.error)
     if (!method) return fail('Choose how you paid.')
     if (from.trim().length < 3) return fail('Enter the phone number or account name you paid from.')
@@ -113,7 +124,7 @@ export default function Book() {
       const { data, error } = await supabase.functions.invoke('submit-booking', {
         body: {
           id: id.current, subject, level: track, whatsapp: p.phone, paymentMethod: method,
-          transferFrom: from.trim(), receiptPath: path, total: quote.total, picks,
+          transferFrom: from.trim(), receiptPath: path, total: quote.total, picks, code: quote.code?.ok ? code : '',
         },
       })
       if (error) {
@@ -123,6 +134,7 @@ export default function Book() {
       }
       setDone({ total: data.total, lines: quote.lines })
       clearLevel(group.key)
+      saveCode('')
       window.scrollTo(0, 0)
     } catch {
       fail('We could not send your booking. Check your connection and press the button again.')
@@ -155,6 +167,7 @@ export default function Book() {
         <li className="font-semibold pt-1">Total: {egp(done.total)}</li>
       </ul>
       <Link to="/my-modules" className="btn-primary">Go to My modules</Link>
+      <div className="mt-6"><InviteCard /></div>
     </section>,
   )
 
@@ -185,6 +198,22 @@ export default function Book() {
           <div className="flex justify-between items-baseline border-t border-gray-200 pt-3">
             <span className="text-gray-600">Total to pay</span><Price price={quote.total} full={quote.full} className="text-2xl font-bold text-gray-900" />
           </div>
+          {(quote.codes || code) && (
+          <div>
+            <label htmlFor="promo" className="block text-sm font-semibold text-gray-800 mb-1.5">Promo or friend's code</label>
+            <div className="flex gap-2">
+              <input id="promo" className={`${input} uppercase`} value={typed} maxLength={20} autoComplete="off" autoCapitalize="characters" placeholder="Optional"
+                onChange={e => setTyped(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyCode() } }} />
+              <button type="button" onClick={quote.code?.ok && typed === code ? () => { setTyped(''); setCode(''); saveCode('') } : applyCode}
+                className="rounded-xl border-2 border-primary text-primary font-semibold px-4 text-sm">{quote.code?.ok && typed === code ? 'Remove' : 'Apply'}</button>
+            </div>
+            {quote.code && typed === code && (
+              <p role="status" className={`text-sm mt-1.5 ${quote.code.ok ? 'text-emerald-700' : 'text-red-700'}`}>
+                {!quote.code.ok ? quote.code.message : quote.code.used ? 'Code applied.' : 'Code added. Your price stays the same, because a bigger discount or a bundle price is already on it.'}
+              </p>
+            )}
+          </div>
+          )}
         </>)}
       </Card>
 

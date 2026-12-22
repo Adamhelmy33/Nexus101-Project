@@ -22,7 +22,7 @@ function emailHtml(b: any, tab: string, receipt: string) {
   const lines = b.lines.map((l: any) => `<li>${esc(l.title)}: ${esc(l.pick)}, ${egp(l.price)}${l.price < l.full ? ` (full price ${egp(l.full)}, ${esc(l.reason)})` : ''}</li>`).join('')
   return `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#1c2b4a">
 <p><strong>${esc(b.student_name)}</strong> sent a booking for ${esc(tab)}.</p><ul>${lines}</ul>
-<p>Expect <strong>${egp(b.total_egp)}</strong> by ${esc(b.payment_method)} from ${esc(b.transfer_from)}.</p>
+<p>Expect <strong>${egp(b.total_egp)}</strong> by ${esc(b.payment_method)} from ${esc(b.transfer_from)}.${b.code ? ` Code used: ${esc(b.code)}.` : ''}</p>
 <p>${esc(b.student_email)}<br>WhatsApp ${esc(b.whatsapp)}</p>
 <p><a href="${esc(receipt)}">Open the receipt</a></p>
 <p>If the payment is right, type Verified on this student's row in Season Master (tab ${esc(tab)}).</p></div>`
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     const { data: { user } } = await db.auth.getUser(token)
     if (!user?.email) return reply(401, { error: 'Please sign in again, then send your booking.' })
     if (!body || (!body.quote && !UUID.test(body.id || ''))) return reply(400, { error: 'Something is missing. Refresh the page and try again.' })
-    const { data: profile } = await db.from('profiles').select('name, email, role').eq('id', user.id).maybeSingle()
+    const { data: profile } = await db.from('profiles').select('name, email, role, whatsapp_number').eq('id', user.id).maybeSingle()
     const isAdmin = profile?.role === 'admin'
 
     if (body.resend === true) {
@@ -111,17 +111,31 @@ Deno.serve(async (req) => {
     const subject = String(body.subject || ''), level = String(body.level || '')
     // The signed-in address, not the profile, decides discounts and Drive access.
     const email = user.email.toLowerCase()
-    const [lv, cs, bs, ds] = await Promise.all([
+    const [lv, cs, bs, ds, rs, pc] = await Promise.all([
       db.from('subject_visibility').select('booking_on_site').eq('subject', subject).eq('study_level', level).maybeSingle(),
       db.from('courses').select('id, slug, title, subject, study_level, published, bundle_price_egp, course_items(id, title, price_egp, published)').eq('subject', subject).eq('study_level', level),
       db.from('bundles').select('id, name, subject, study_level, price_egp, published, bundle_components(course_id, item_id)').eq('subject', subject).eq('study_level', level),
       db.rpc('student_discounts', { p_email: email }),
+      db.from('referral_settings').select('enabled').eq('id', 1).maybeSingle(),
+      db.from('promo_codes').select('code', { count: 'exact', head: true }).eq('kind', 'promo').eq('active', true),
     ])
     if (cs.error || bs.error || ds.error) throw cs.error || bs.error || ds.error
     // Admins can book on any level, to test before students see it.
     if (!lv.data?.booking_on_site && !isAdmin) throw new BookingError('Booking on the website is not open for this level.')
-    const p = priceBooking(`${subject}/${level}`, body.picks, cs.data, bs.data, ds.data)
-    if (body.quote) return reply(200, { lines: p.lines.map(({ title, pick, price, full, reason }: any) => ({ title, pick, price, full, reason })), total: p.total, full: p.full })
+    const typed = String(body.code || '').trim().slice(0, 30)
+    let code: any = null
+    if (typed) {
+      const { data, error } = await db.rpc('check_code', { p_email: email, p_phone: profile?.whatsapp_number || '', p_code: typed })
+      if (error) throw error
+      code = data?.[0]
+      // While booking, a code that stopped working must not change the price silently.
+      if (!code?.ok && !body.quote) throw new BookingError(`${code?.message || 'This code is not correct.'} Remove the code and check your total before you pay.`)
+    }
+    const discounts = code?.ok ? [...ds.data, { ...code, source: `code:${code.code}` }] : ds.data
+    const p = priceBooking(`${subject}/${level}`, body.picks, cs.data, bs.data, discounts)
+    if (body.quote) return reply(200, { lines: p.lines.map(({ title, pick, price, full, reason }: any) => ({ title, pick, price, full, reason })), total: p.total, full: p.full,
+      codes: !!rs.data?.enabled || (pc.count || 0) > 0,
+      code: typed ? { ok: !!code?.ok, code: code?.code, message: code?.message, used: p.lines.some((l: any) => l.source === `code:${code?.code}`) } : null })
 
     const from = String(body.transferFrom || '').trim()
     const phone = String(body.whatsapp || '').trim()
@@ -141,7 +155,7 @@ Deno.serve(async (req) => {
     const { data: b, error } = await db.from('bookings').insert({
       id: body.id, user_id: user.id, student_name: profile?.name || email, student_email: email,
       whatsapp: phone, subject, study_level: level, lines: p.lines, answers: p.answers, bundle_name: p.bundleName,
-      full_egp: p.full, total_egp: p.total, payment_method: body.paymentMethod, transfer_from: from, receipt_path: body.receiptPath,
+      full_egp: p.full, total_egp: p.total, payment_method: body.paymentMethod, transfer_from: from, receipt_path: body.receiptPath, code: code?.code || null,
     }).select('*').single()
     if (error) throw error
     // The booking is safe from here on. A sheet problem shows in the admin page.

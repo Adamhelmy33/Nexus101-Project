@@ -4,9 +4,11 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import App from './App.jsx'
 import { setupPwa } from './lib/pwa'
+import { catchCodeFromLink } from './lib/referral'
 import './index.css'
 
 setupPwa()
+catchCodeFromLink()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

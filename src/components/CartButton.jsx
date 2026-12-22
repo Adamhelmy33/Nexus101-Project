@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { UH_SUBJECTS } from '../data/constants'
 import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl, OPEN_CART_EVENT, recordCheckout } from '../lib/cart'
-import { useDiscounts, priceFor } from '../lib/discounts'
+import { useDiscounts, priceCart } from '../lib/discounts'
 import Price from './Price'
 
 const levelLabel = (subject, level) => {
@@ -37,7 +37,8 @@ export default function CartButton() {
   // A student's own prices show only on levels booked on the website.
   const onSite = (i) => !!levels?.[`${i.subject}/${i.level}`]?.booking_on_site
   const discounts = useDiscounts(items.some(onSite))
-  const priced = items.map(i => ({ ...i, ...(onSite(i) ? priceFor(i, discounts) : { full: Number(i.price || 0) }) }))
+  const own = priceCart(items.filter(onSite), discounts)
+  const priced = items.map(i => own.find(x => x.key === i.key) || { ...i, full: Number(i.price || 0) })
 
   useEffect(() => { if (!count) setOpen(false) }, [count])
   // The navbar's View cart button opens the same sheet.

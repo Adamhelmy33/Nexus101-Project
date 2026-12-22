@@ -13,10 +13,28 @@ export function bestPrice(full, part, discounts) {
   for (const d of discounts || []) {
     if (d.module && !same(d.module, part.module)) continue
     if (d.item && !same(d.item, part.item)) continue
-    const price = d.fixed_price != null ? Number(d.fixed_price) : Math.round(full * (1 - Number(d.percent) / 100))
+    let price = d.fixed_price != null ? Number(d.fixed_price) : Math.round(full * (1 - Number(d.percent) / 100))
+    if (d.max_off) price = Math.max(price, full - Number(d.max_off))
     if (price > 0 && price < best.price) best = { price, full, reason: d.reason, source: d.source }
   }
   return best
+}
+
+/* Prices single picks together. A one_line discount (a friend reward) is used
+   on one pick only: the one where it saves the most. items: [{ full, part }] */
+export function applyDiscounts(items, discounts) {
+  const all = discounts || []
+  const out = items.map((i) => bestPrice(i.full, i.part, all.filter((d) => !d.one_line)))
+  const taken = new Set()
+  for (const d of all.filter((x) => x.one_line).sort((a, b) => b.percent - a.percent)) {
+    let best = null
+    items.forEach((i, n) => {
+      const p = bestPrice(i.full, i.part, [d])
+      if (!taken.has(n) && p.price < out[n].price && (!best || out[n].price - p.price > best.saves)) best = { n, p, saves: out[n].price - p.price }
+    })
+    if (best) { out[best.n] = best.p; taken.add(best.n) }
+  }
+  return out
 }
 
 /* Turns the student's picks into priced lines, using only what the database
@@ -63,8 +81,10 @@ export function priceBooking(levelKey, picks, courses, bundles, discounts = []) 
     const full = Number(item ? item.price_egp : course.bundle_price_egp)
     if (!(full > 0)) fail(`${course.title} has no price yet. Message us on WhatsApp.`)
     const part = take(sheetPick(levelKey, course.slug, item ? item.title : null), course.title)
-    lines.push({ title: course.title, pick: item ? item.title : 'Whole module', ...bestPrice(full, part, discounts), parts: [part] })
+    lines.push({ title: course.title, pick: item ? item.title : 'Whole module', full, parts: [part] })
   }
+  const single = lines.filter((l) => l.pick !== 'Bundle')
+  applyDiscounts(single.map((l) => ({ full: l.full, part: l.parts[0] })), discounts).forEach((p, n) => Object.assign(single[n], p))
 
   // Single picks that together are a bundle on sale get the bundle price when it
   // is cheaper. The calculator counts such a row as the bundle too.

@@ -4,6 +4,7 @@ import { FolderOpen, PlayCircle, MessageCircle, Mail } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { WHATSAPP_NUMBER } from '../data/constants'
+import InviteCard from '../components/InviteCard'
 
 const driveUrl = (r) => r.is_file
   ? `https://drive.google.com/file/d/${r.drive_id}/view`
@@ -113,6 +114,8 @@ export default function MyModules() {
             <Link to="/store" className="btn-primary">Browse modules</Link>
           </div>
         )}
+
+        {state === 'ready' && <InviteCard />}
 
         {state === 'ready' && (
           <p className="text-center text-sm text-gray-500">
