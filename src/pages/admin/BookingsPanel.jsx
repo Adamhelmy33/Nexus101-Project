@@ -5,6 +5,7 @@ import { callBooking } from '../../lib/booking'
 import { UH_SUBJECTS } from '../../data/constants'
 import DiscountsPanel from './DiscountsPanel'
 import CodesPanel from './CodesPanel'
+import UnfinishedPanel from './UnfinishedPanel'
 import { Field, Panel, SaveButton, inputCls, isHttps, useSave } from './ui'
 
 const levelLabel = (subject, level) => {
@@ -97,6 +98,7 @@ export default function BookingsPanel() {
           </div>
         )}
       </Panel>
+      <UnfinishedPanel />
       <CodesPanel />
       <DiscountsPanel />
       <PaymentDetails />

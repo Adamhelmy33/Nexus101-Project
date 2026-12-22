@@ -11,7 +11,7 @@ const PAGES = {
   '/privacy': {
     icon: ShieldCheck,
     title: 'Privacy Policy',
-    updated: '19 December 2026',
+    updated: '22 December 2026',
     intro: 'This page explains what personal data Nexus 101 collects on this website, why we collect it, who can see it and how you can ask us to change or delete it. We wrote it with Egypt\'s Personal Data Protection Law (Law No. 151 of 2020) in mind.',
     sections: [
       {
@@ -19,7 +19,7 @@ const PAGES = {
         items: [
           'When you create an account: your name, Gmail address, password, WhatsApp number, your major and year, whether you studied with us before, your high school system and how you heard about Nexus 101. Your password is stored encrypted by our database provider and we never see it.',
           'When you use the site: the time you were last active, so our team can see who is online, and the modules you ordered.',
-          'When you check out from the cart: the modules you picked, the total, and your name, email and WhatsApp number from your account, so we can match your order.',
+          'When you put something in the cart while signed in, and when you check out: the modules you picked, the total, and your name, email and WhatsApp number from your account, so we can match your order. If you leave a booking unfinished, we may send you a WhatsApp message to offer help. Emptying your cart removes it from our list.',
           'When you book on the website: how you paid, the phone number or account name you paid from, and your payment receipt, so we can confirm the payment.',
           'When you contact us: the name, email, phone number and message you choose to send.',
           'When you open our course files in Google Drive: our team can see the view and download activity on those files.',
@@ -48,7 +48,7 @@ const PAGES = {
         h: '4. Cookies and browser storage',
         items: [
           'We do not use advertising or tracking cookies, and we do not run analytics tools on this site.',
-          'Your browser keeps a few things on your own device so the site works: your sign-in, your cart and the marks you type into the GPA calculator. Clearing your browser data removes them.',
+          'Your browser keeps a few things on your own device so the site works: your sign-in, a copy of your cart and the marks you type into the GPA calculator. Clearing your browser data removes them.',
           'Website fonts load from Google Fonts, which receives your IP address the way any website request does.',
         ],
       },

@@ -91,6 +91,7 @@ Prices are **read from Supabase**, not from `nexus.config.js` (that file is now 
 - Returning-student prices: `offers`, `past_bookings` and `discount_people` (admin portal → Bookings → Discounts). `price.js` picks the biggest single discount; never on bundles. The site shows it, the function decides it.
 - Promo and friend codes: `promo_codes` and `referral_settings` (admin portal → Bookings → Codes and friend rewards). `check_code()` decides if a code works, `my_referral()` gives each student their own code, and `student_discounts()` adds the rewards. A friend link is `/store?ref=CODE`.
 - Money main Calc: each saved line has `extra`, the EGP taken off beyond the repeat/alumni offers the sheet already counts. The `calc-discounts` edge function returns verified totals per test as CSV; the sheet's "Website Discounts" tab reads it with IMPORTDATA and `Exam Calculator!J` subtracts it. Its key is `server_settings.calc_key`, never in git.
+- Cart suggestion: `src/lib/suggest.js` + `SuggestAdd.jsx` offer the rest of a published bundle with the exact saving, or else one more module. Unfinished bookings: `save_my_cart()` keeps `cart_drafts`; admins see `unfinished_carts()` under Bookings.
 - Off: the Google form, as described next.
 
 Every "Buy" button links to `courses.buy_form_url`, which is a Google Form URL. Google Forms are grouped by the 5 subject/track combinations. No payment processing happens in the app.

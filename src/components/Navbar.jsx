@@ -144,7 +144,7 @@ export default function Navbar() {
             {/* ── Right side ── */}
             <div className="flex items-center gap-2">
 
-              {cartCount > 0 && (
+              {cartCount > 0 && !location.pathname.startsWith('/book/') && (
                 <button type="button" onClick={openCart}
                   className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-sm font-semibold shadow-md hover:scale-105 transition-transform"
                   style={{ background: '#f0a500', color: '#0a1628' }}

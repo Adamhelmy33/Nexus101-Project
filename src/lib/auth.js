@@ -165,7 +165,7 @@ export async function register(formData) {
           programme_level: level,
           // Proof of consent: when the student ticked the box, and which policy text they saw.
           accepted_policies_at: new Date().toISOString(),
-          policy_version: '2026-12-19',
+          policy_version: '2026-12-22',
         },
       },
     }))

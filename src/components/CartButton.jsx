@@ -7,6 +7,7 @@ import { UH_SUBJECTS } from '../data/constants'
 import { useCart, groupByLevel, removeFromCart, clearLevel, orderText, usableMap, prefilledFormUrl, OPEN_CART_EVENT, recordCheckout } from '../lib/cart'
 import { useDiscounts, priceCart } from '../lib/discounts'
 import Price from './Price'
+import SuggestAdd from './SuggestAdd'
 
 const levelLabel = (subject, level) => {
   const s = UH_SUBJECTS.find(x => x.id === subject)
@@ -152,6 +153,7 @@ function LevelCheckout({ group, level, loading, user, onClose }) {
         ))}
       </ul>
       <div className="px-5 py-4 space-y-3" style={{ borderTop: '1px solid #f1f5f9' }}>
+        {onSite && <SuggestAdd group={group} />}
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-500">Total</span>
           <span className="text-xl font-bold text-gray-900">{group.total.toLocaleString()} EGP</span>

@@ -6,6 +6,9 @@ import Navbar          from './components/Navbar'
 import Footer          from './components/Footer'
 import WhatsAppButton  from './components/WhatsAppButton'
 import CartButton      from './components/CartButton'
+import { useCart }     from './lib/cart'
+import { useCartSync } from './lib/cartSync'
+import { useAuth }     from './contexts/AuthContext'
 import InstallApp      from './components/InstallApp'
 import ProtectedRoute  from './components/ProtectedRoute'
 import ScrollProgress  from './components/ScrollProgress'
@@ -66,6 +69,7 @@ function PageTransition({ children }) {
 
 export default function App() {
   const location = useLocation()
+  useCartSync(useCart(), useAuth().user)
 
   // Hide global chrome inside fullscreen flows
   const noChrome =

@@ -9,6 +9,8 @@ import { normalisePhone } from '../lib/validate'
 import { UH_SUBJECTS, WHATSAPP_NUMBER } from '../data/constants'
 import Price from '../components/Price'
 import InviteCard from '../components/InviteCard'
+import SuggestAdd from '../components/SuggestAdd'
+import { saveCart } from '../lib/cartSync'
 import { savedCode, saveCode } from '../lib/referral'
 import { PAYMENT_METHODS } from '../../supabase/functions/submit-booking/sheet.js'
 
@@ -83,6 +85,8 @@ export default function Book() {
     setQuote(error ? { error: body?.error || 'We could not load your price. Check your connection.' } : data)
   }
   useEffect(() => { if (picks.length) getQuote() }, [picksKey, code, subject, track, user.id])
+  // Reaching this page is noted, so an unfinished booking can be followed up.
+  useEffect(() => { if (group && !user.isAdmin) saveCart(subject, track, group.items, true) }, [picksKey, user.id])
   const chosen = method ? pay?.[method] : null
 
   function applyCode() {
@@ -197,6 +201,7 @@ export default function Book() {
           <div className="flex justify-between items-baseline border-t border-gray-200 pt-3">
             <span className="text-gray-600">Total to pay</span><Price price={quote.total} full={quote.full} className="text-2xl font-bold text-gray-900" />
           </div>
+          <SuggestAdd group={group} />
           {(quote.codes || code) && (
           <div>
             <label htmlFor="promo" className="block text-sm font-semibold text-gray-800 mb-1.5">Promo or friend's code</label>
