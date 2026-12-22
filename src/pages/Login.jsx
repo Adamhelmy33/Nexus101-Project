@@ -260,6 +260,11 @@ export default function Login() {
                   : 'Fill in your details to create your Nexus 101 student profile.'}
               </p>
 
+              {typeof fromState === 'string' && fromState.startsWith('/book/') && (
+                <div className="mb-5 p-3 rounded-xl text-sm" style={{ background: '#eff6ff', color: '#1e3a8a', border: '1px solid #bfdbfe' }}>
+                  Sign in to finish your booking. Your cart is saved.
+                </div>
+              )}
               {fromGpa && (
                 <div className="mb-5 p-3 rounded-xl text-sm" style={{ background: '#eff6ff', color: '#1e3a8a', border: '1px solid #bfdbfe' }}>
                   {mode === 'login' ? (

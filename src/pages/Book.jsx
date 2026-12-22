@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { CheckCircle2, Copy, ExternalLink, Loader2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import { callBooking } from '../lib/booking'
 import { useCart, groupByLevel, clearLevel } from '../lib/cart'
 import { normalisePhone } from '../lib/validate'
 import { UH_SUBJECTS, WHATSAPP_NUMBER } from '../data/constants'
@@ -77,7 +78,7 @@ export default function Book() {
   const [code, setCode] = useState(typed)   // the code that is applied
   async function getQuote() {
     setQuote(null)
-    const { data, error } = await supabase.functions.invoke('submit-booking', { body: { quote: true, subject, level: track, picks, code } })
+    const { data, error } = await callBooking({ quote: true, subject, level: track, picks, code })
     const body = error ? await error.context?.json?.().catch(() => null) : null
     setQuote(error ? { error: body?.error || 'We could not load your price. Check your connection.' } : data)
   }
@@ -121,11 +122,9 @@ export default function Book() {
         if (up.error && !/exists/i.test(up.error.message)) return fail('Your receipt did not upload. Check your connection and try again.')
         uploaded.current = path
       }
-      const { data, error } = await supabase.functions.invoke('submit-booking', {
-        body: {
-          id: id.current, subject, level: track, whatsapp: p.phone, paymentMethod: method,
-          transferFrom: from.trim(), receiptPath: path, total: quote.total, picks, code: quote.code?.ok ? code : '',
-        },
+      const { data, error } = await callBooking({
+        id: id.current, subject, level: track, whatsapp: p.phone, paymentMethod: method,
+        transferFrom: from.trim(), receiptPath: path, total: quote.total, picks, code: quote.code?.ok ? code : '',
       })
       if (error) {
         const body = await error.context?.json?.().catch(() => null)

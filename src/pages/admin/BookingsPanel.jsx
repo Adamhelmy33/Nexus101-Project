@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FileText, RefreshCw } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { callBooking } from '../../lib/booking'
 import { UH_SUBJECTS } from '../../data/constants'
 import DiscountsPanel from './DiscountsPanel'
 import CodesPanel from './CodesPanel'
@@ -41,7 +42,7 @@ export default function BookingsPanel() {
     win.location.href = data.signedUrl
   }
   async function resend(id) {
-    const { data, error } = await supabase.functions.invoke('submit-booking', { body: { id, resend: true } })
+    const { data, error } = await callBooking({ id, resend: true })
     setError(error || !data?.ok ? 'Not written to the sheet. Check the booking scenario in Make, then try again.' : '')
     load()
   }

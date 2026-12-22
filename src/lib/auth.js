@@ -98,7 +98,8 @@ export async function logout() {
   try {
     const { data: { session } } = await supabase.auth.getSession()
     if (session?.user?.email) await removeActiveViewer(session.user.email)
-    await supabase.auth.signOut()
+    // This device only: their phone and laptop stay signed in separately.
+    await supabase.auth.signOut({ scope: 'local' })
   } catch (err) {
     console.warn('[auth] logout threw:', err)
   }
