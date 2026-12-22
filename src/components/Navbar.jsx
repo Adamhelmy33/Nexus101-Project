@@ -92,7 +92,7 @@ export default function Navbar() {
             {/* ── Logo ── */}
             <Link
               to="/"
-              className="flex items-center hover:opacity-75 transition-opacity duration-200"
+              className="flex items-center flex-shrink-0 whitespace-nowrap hover:opacity-75 transition-opacity duration-200"
             >
               <span
                 style={{
@@ -122,14 +122,14 @@ export default function Navbar() {
             </Link>
 
             {/* ── Desktop nav ── */}
-            <div className="hidden md:flex items-center gap-1">
+            <div className="hidden min-[1140px]:flex items-center gap-1">
               {PUBLIC_LINKS.map(link => {
                 const isActive = location.pathname === link.path
                 return (
                   <Link
                     key={link.path}
                     to={link.path}
-                    className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
+                    className={`px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200 ${
                       isActive
                         ? 'bg-primary text-white shadow-md'
                         : `${linkColor} hover:bg-primary hover:text-white`
@@ -150,7 +150,7 @@ export default function Navbar() {
                   style={{ background: '#f0a500', color: '#0a1628' }}
                   aria-label={`View cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}>
                   <ShoppingCart className="w-4 h-4" />
-                  <span className="hidden sm:inline">View cart</span>
+                  <span className="hidden sm:inline whitespace-nowrap">View cart</span>
                   <span className="min-w-[20px] h-5 px-1.5 rounded-full text-xs leading-5 text-center text-white" style={{ background: '#0a1628' }}>{cartCount}</span>
                 </button>
               )}
@@ -159,7 +159,7 @@ export default function Navbar() {
                 <>
                   <Link
                     to="/login"
-                    className={`hidden md:inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+                    className={`hidden min-[1140px]:inline-flex items-center px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
                       isHome ? 'text-white/90 hover:text-white' : 'text-gray-700 hover:text-primary'
                     }`}
                   >
@@ -167,7 +167,7 @@ export default function Navbar() {
                   </Link>
                   <Link
                     to="/store"
-                    className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
+                    className="hidden min-[1140px]:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200"
                     style={{ background: '#f0a500', color: '#0a1628', boxShadow: '0 4px 14px rgba(240,165,0,0.35)' }}
                   >
                     <ShoppingCart className="w-4 h-4" />
@@ -175,7 +175,7 @@ export default function Navbar() {
                   </Link>
                 </>
               ) : (
-                <div className="hidden md:block relative" ref={accountRef}>
+                <div className="hidden min-[1140px]:block relative" ref={accountRef}>
                   <button
                     onClick={() => setAccountOpen(o => !o)}
                     className={`flex items-center gap-2 px-3 py-1.5 rounded-xl transition-colors ${
@@ -229,7 +229,7 @@ export default function Navbar() {
               {/* Mobile burger */}
               <button
                 onClick={() => setMobileOpen(v => !v)}
-                className={`md:hidden p-2 rounded-xl transition-colors ${
+                className={`min-[1140px]:hidden p-2 rounded-xl transition-colors ${
                   isHome ? 'text-white hover:bg-white/15' : 'text-gray-700 hover:bg-gray-100'
                 }`}
                 aria-label="Toggle menu"
@@ -250,7 +250,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.2 }}
-            className="fixed top-20 left-0 right-0 z-40 glass-light shadow-xl md:hidden"
+            className="fixed top-20 left-0 right-0 z-40 bg-white shadow-xl min-[1140px]:hidden"
           >
             <div className="px-4 py-4 flex flex-col gap-1">
               {PUBLIC_LINKS.map(link => (
