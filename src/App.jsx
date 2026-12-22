@@ -6,6 +6,7 @@ import Navbar          from './components/Navbar'
 import Footer          from './components/Footer'
 import WhatsAppButton  from './components/WhatsAppButton'
 import CartButton      from './components/CartButton'
+import InstallApp      from './components/InstallApp'
 import ProtectedRoute  from './components/ProtectedRoute'
 import ScrollProgress  from './components/ScrollProgress'
 import BackToTop       from './components/BackToTop'
@@ -129,6 +130,7 @@ export default function App() {
       {!noChrome     && <BackToTop />}
       {!noChrome     && <WhatsAppButton />}
       {!noChrome     && <CartButton />}
+      {!noChrome     && <InstallApp />}
     </div>
   )
 }

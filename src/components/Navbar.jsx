@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart, openCart } from '../lib/cart'
+import { InstallMenuItem } from './InstallApp'
 
 const PUBLIC_LINKS = [
   { path: '/',        label: 'Home' },
@@ -262,6 +263,8 @@ export default function Navbar() {
                   {link.label}
                 </Link>
               ))}
+
+              <InstallMenuItem onSelect={() => setMobileOpen(false)} />
 
               {isLoggedIn && (
                 <>
