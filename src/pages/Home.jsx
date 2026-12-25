@@ -12,6 +12,7 @@ import MajorScene from '../components/MajorScene'
 import StudentRoad from '../components/StudentRoad'
 import CountUp from '../components/CountUp'
 import NewsCarousel, { NewsBar } from '../components/NewsCarousel'
+import PersonalNote from '../components/PersonalNote'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useCatalog'
 import { forStudent, loadNews } from '../lib/news'
@@ -114,6 +115,7 @@ export default function Home() {
           style={{ background: 'radial-gradient(60% 50% at 50% 0%, rgba(26,111,212,0.25), transparent 70%)' }} />
         {/* The menu floats over the hero; the news line sits right under it. */}
         <div className="relative pt-20 min-h-[124px]"><NewsBar item={news?.[0]} /></div>
+        <div className="relative px-5"><PersonalNote /></div>
         <div className={`relative mx-auto px-5 sm:px-6 pt-6 pb-16 sm:pt-12 sm:pb-24 ${withNews
           ? 'max-w-7xl grid gap-10 lg:gap-14 items-center lg:grid-cols-2 text-center lg:text-left'
           : 'max-w-5xl text-center'}`}>

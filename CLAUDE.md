@@ -231,3 +231,7 @@ New students type a code emailed to them (`CodeStep` in `Login.jsx`, `confirmEma
 ## Emails to students
 
 Migration 0049 and the `send-emails` edge function. `module_interest` holds who asked to hear about a module (`NotifyList.jsx`, on the store and My modules); `claim_emails()` picks what is due: release notices 30 minutes after a module is published, and one reminder for a cart left a day. pg_cron calls the function every 15 minutes. Switches and counts: admin portal → Bookings → Waiting for a module. The Gmail app password is the edge function secret `GMAIL_APP_PASSWORD`.
+
+## Personal notes
+
+`personal_notes` (migration 0052) shows one short line with hearts at the top of the home page (`PersonalNote.jsx`) to one account only. RLS lets an account read only its own row. Rows are added in the Supabase dashboard, never in git.
