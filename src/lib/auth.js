@@ -85,6 +85,8 @@ export async function login(email, password) {
       email: (email || '').toLowerCase().trim().replace(/@googlemail\.com$/, '@gmail.com'),
       password,
     })
+    if (error?.code === 'email_not_confirmed' || /not confirmed/i.test(error?.message || ''))
+      return { ok: false, needsConfirmation: true }
     if (error) return { ok: false, error: error.message || 'Invalid email or password.' }
     if (!data?.user) return { ok: false, error: 'Login failed. Please try again.' }
     const user = await loadUserWithProfile(data.user)
@@ -182,6 +184,9 @@ export async function register(formData) {
     return { ok: false, error: error.message }
   }
   if (!data?.user) return { ok: false, error: 'Could not create account.' }
+  // With email confirmation on, Supabase answers a repeat sign-up with a user that has no identities.
+  if (!data.session && data.user.identities && data.user.identities.length === 0)
+    return { ok: false, error: 'This email already has an account. Sign in instead.' }
 
   // The handle_new_user() trigger creates the profiles row server-side.
   // If email confirmation is enabled, session may be null until the user verifies.
@@ -201,6 +206,30 @@ export async function register(formData) {
 }
 
 
+
+/* ── Email confirmation ──
+   A new student types the code we emailed. The profile row (and so the students
+   list) is made only then, see migration 0048. */
+export async function confirmEmail(email, code) {
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: String(code).replace(/\D/g, ''), type: 'email' })
+    if (error) return { ok: false, error: /expired|invalid/i.test(error.message || '') ? 'That code is wrong or has expired. Check it, or ask for a new one.' : (error.message || 'Could not check the code.') }
+    if (!data?.user) return { ok: false, error: 'Could not check the code. Please try again.' }
+    const user = await loadUserWithProfile(data.user)
+    pingActiveViewer(user.email)
+    return { ok: true, user }
+  } catch (err) {
+    console.warn('[auth] confirmEmail threw:', err)
+    return { ok: false, error: 'Network error. Please try again.' }
+  }
+}
+export async function resendCode(email) {
+  try {
+    const { error } = await supabase.auth.resend({ type: 'signup', email })
+    if (!error) return { ok: true }
+    return { ok: false, error: /rate limit|security purposes|seconds/i.test(error.message || '') ? 'We sent one a moment ago. Wait a minute, then ask again.' : (error.message || 'Could not send the code.') }
+  } catch { return { ok: false, error: 'Network error. Please try again.' } }
+}
 
 /* ── Active viewers ──
    Each signed-in page records "last seen" in the database about once a minute

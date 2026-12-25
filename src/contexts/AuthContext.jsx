@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import {
-  login as doLogin, logout as doLogout, register as doRegister,
+  login as doLogin, logout as doLogout, register as doRegister, confirmEmail as doConfirm,
   pingActiveViewer,
 } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -149,7 +149,17 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (data) => {
     const res = await doRegister(data)
-    if (res.ok && res.user?.id) {
+    // Not signed in yet while the emailed code is still to be typed.
+    if (res.ok && res.user?.id && !res.needsConfirmation) {
+      setUser(res.user)
+      hydratedIdRef.current = res.user.id
+    }
+    return res
+  }, [])
+
+  const confirmEmail = useCallback(async (email, code) => {
+    const res = await doConfirm(email, code)
+    if (res.ok) {
       setUser(res.user)
       hydratedIdRef.current = res.user.id
     }
@@ -178,7 +188,7 @@ export function AuthProvider({ children }) {
     user, ready,
     isLoggedIn: !!user,
     isAdmin:    !!user?.isAdmin,
-    login, register, logout, refreshUser,
+    login, register, confirmEmail, logout, refreshUser,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

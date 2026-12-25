@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -11,6 +11,7 @@ import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor } from '.
 import { UH_SUBJECTS } from '../data/constants'
 import { checkGmail, normalisePhone } from '../lib/validate'
 import { newsSignup } from '../lib/news'
+import { resendCode } from '../lib/auth'
 
 const INITIAL_FORM = {
   email: '',
@@ -55,7 +56,10 @@ export default function Login() {
   const [showPw, setShowPw] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const { login, register } = useAuth()
+  // The address waiting for its emailed code, and whether it is a new account.
+  const [pending, setPending] = useState(null)
+
+  const { login, register, confirmEmail } = useAuth()
   const navigate = useNavigate()
   // If they have to confirm their email first, remember the calculator for their next sign-in.
   let savedReturn = null
@@ -198,23 +202,29 @@ export default function Login() {
       setBusy(false)
     }
 
-    if (!res?.ok) { setError(res?.error || 'Login failed.'); return }
-
-    if (res.needsConfirmation) {
-      setError('Check your email to confirm your account before signing in.')
+    if (res?.needsConfirmation) {
+      const email = form.email.toLowerCase().trim().replace(/@googlemail\.com$/, '@gmail.com')
+      // Someone coming back to finish: their first code has probably expired.
+      if (mode === 'login') resendCode(email)
+      setPending({ email })
       return
     }
+    if (!res?.ok) { setError(res?.error || 'Login failed.'); return }
+    enter(res.user, mode === 'register')
+  }
+
+  const enter = (user, isNew) => {
 
     try { sessionStorage.removeItem('nexus-return-to') } catch { /* ignore */ }
     try { localStorage.setItem(KNOWN_KEY, '1') } catch { /* ignore */ }
-    if (mode === 'register') newsSignup()
+    if (isNew) newsSignup()
 
     // Admin → admin dashboard, everyone else → wherever they came from
     // A new student with no page to return to lands on their own level's store page.
-    const ownLevel = mode === 'register' && (!fromState || fromState === '/store') && !savedReturn
+    const ownLevel = isNew && (!fromState || fromState === '/store') && !savedReturn
       ? storePathFor(form.programme, form.level)
       : null
-    if (res.user.isAdmin) navigate('/admin-nexus', { replace: true })
+    if (user.isAdmin) navigate('/admin-nexus', { replace: true })
     else navigate(ownLevel || redirectTo, { replace: true })
   }
 
@@ -245,6 +255,10 @@ export default function Login() {
         </div>
 
         <div className="glass-light rounded-3xl p-6 sm:p-8 shadow-2xl" style={{ border: '1px solid rgba(255,255,255,0.2)' }}>
+          {pending ? (
+            <CodeStep email={pending.email} place={place} confirm={confirmEmail}
+              onDone={user => enter(user, true)} onBack={() => { setPending(null); setError('') }} />
+          ) : (<>
           {/* Mode tabs */}
           <div className="flex p-1 rounded-xl mb-6" style={{ background: '#f1f5f9' }}>
             {['login', 'register'].map(m => (
@@ -492,6 +506,7 @@ export default function Login() {
               </form>
             </motion.div>
           </AnimatePresence>
+          </>)}
         </div>
 
         <p className="text-center text-white/50 text-xs mt-6">
@@ -499,6 +514,68 @@ export default function Login() {
         </p>
       </motion.div>
     </div>
+  )
+}
+
+/* The code we emailed, typed here so the student never leaves the page they came for. */
+function CodeStep({ email, place, confirm, onDone, onBack }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [wait, setWait] = useState(60)
+  useEffect(() => {
+    if (!wait) return
+    const id = setTimeout(() => setWait(wait - 1), 1000)
+    return () => clearTimeout(id)
+  }, [wait])
+
+  const submit = async (e) => {
+    e.preventDefault()
+    if (code.length < 6) { setError('Type the whole code from the email.'); return }
+    setBusy(true); setError(''); setNote('')
+    const res = await confirm(email, code)
+    setBusy(false)
+    if (res.ok) onDone(res.user)
+    else setError(res.error)
+  }
+  const again = async () => {
+    setError(''); setNote(''); setWait(60)
+    const res = await resendCode(email)
+    if (res.ok) setNote('A new code is on its way.')
+    else setError(res.error)
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>Check your Gmail</h1>
+        <p className="text-sm text-gray-600 leading-relaxed">
+          We sent a code to <strong className="text-gray-900 break-all">{email}</strong>. Type it here and {place ? <strong>{place}</strong> : 'your account'} opens.
+        </p>
+      </div>
+      <Field icon={Mail} label="Code">
+        <input id="email-code" value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 10)); setError('') }}
+          inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123456"
+          className={inputClass + ' !text-2xl tracking-[0.35em] text-center font-semibold'} />
+      </Field>
+      {error && (
+        <div role="alert" className="flex items-start gap-2 p-3 rounded-xl text-sm" style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' }}>
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {error}
+        </div>
+      )}
+      {note && <p role="status" className="text-sm text-emerald-700">{note}</p>}
+      <button type="submit" disabled={busy} className="btn-primary justify-center disabled:opacity-60">
+        {busy ? 'Checking…' : 'Confirm and open'} <ArrowRight className="w-4 h-4" />
+      </button>
+      <p className="text-sm text-gray-600">Can't find it? Look in Spam and Promotions.</p>
+      <div className="flex flex-wrap justify-between gap-x-4">
+        <button type="button" onClick={again} disabled={wait > 0} className="py-2 text-sm font-semibold text-primary disabled:text-gray-500">
+          {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+        </button>
+        <button type="button" onClick={onBack} className="py-2 text-sm font-semibold text-primary">Wrong email? Change it</button>
+      </div>
+    </form>
   )
 }
 
