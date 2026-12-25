@@ -397,6 +397,7 @@ export default function Login() {
                       options={[
                         { value: 'friend_referral', label: 'Friend / Referral' },
                         { value: 'whatsapp_group', label: 'WhatsApp Group' },
+                        { value: 'whatsapp_approach', label: 'WhatsApp approach' },
                         { value: 'instagram', label: 'Instagram' },
                         { value: 'email', label: 'Email' },
                         { value: 'other', label: 'Other' },
@@ -420,6 +421,7 @@ export default function Login() {
                       <option value="american">American</option>
                       <option value="thanweya_amma">Thanweya Amma</option>
                       <option value="ib">IB</option>
+                      <option value="stem">STEM</option>
                       <option value="other">Other</option>
                     </SelectField>
 

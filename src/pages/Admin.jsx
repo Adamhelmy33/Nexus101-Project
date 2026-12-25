@@ -41,12 +41,14 @@ const HIGH_SCHOOL_LABELS = {
   american: 'American',
   thanweya_amma: 'Thanweya Amma',
   ib: 'IB',
+  stem: 'STEM',
   other: 'Other',
 }
 
 const REFERRAL_LABELS = {
   friend_referral: 'Friend / Referral',
   whatsapp_group: 'WhatsApp Group',
+  whatsapp_approach: 'WhatsApp approach',
   instagram: 'Instagram',
   email: 'Email',
   other: 'Other',
