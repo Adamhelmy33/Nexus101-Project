@@ -96,6 +96,10 @@ Prices are **read from Supabase**, not from `nexus.config.js` (that file is now 
 
 Every "Buy" button links to `courses.buy_form_url`, which is a Google Form URL. Google Forms are grouped by the 5 subject/track combinations. No payment processing happens in the app.
 
+## Home page news
+
+`site_news` (migration 0046), edited in the admin portal → News. `src/lib/news.js` loads the live items (published and inside their dates, Cairo time); a signed-in student sees their own major first. The first item is also the line at the top (`NewsBar`), the rest turn in `NewsCarousel.jsx`. With no live item, the newest `level_free_revisions` row stands in. `news_opened()` and `news_signup()` count opens and new accounts per item. Visitors who tap an item sign up first and land on its page (`ProtectedRoute` passes `state.from` to `Login.jsx`).
+
 ## Visibility Controls
 
 Visibility is controlled directly via the **Supabase Table Editor** — no code changes needed:

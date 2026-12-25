@@ -18,7 +18,7 @@ async function buildUserFromAuth(authUser) {
   try {
     const { data } = await supabase
       .from('profiles')
-      .select('email, name, role')
+      .select('email, name, role, major_subject, major_study_level')
       .eq('id', authUser.id)
       .maybeSingle()
     profile = data
@@ -42,6 +42,8 @@ async function buildUserFromAuth(authUser) {
     email:        profile?.email || authUser.email,
     name:         profile?.name || authUser.user_metadata?.name || '',
     isAdmin:      profile?.role === 'admin',
+    majorSubject: profile?.major_subject || null,
+    majorLevel:   profile?.major_study_level || null,
     purchases:    purchases.map(p => ({
       courseId:    p.course_id,
       itemId:      p.item_id ?? null,
@@ -87,6 +89,7 @@ export function AuthProvider({ children }) {
 
         const u = await buildUserFromAuth(session.user)
         if (!alive) return
+        try { localStorage.setItem('nexus-has-account', '1') } catch { /* storage blocked */ }
         setUser(u)
         hydratedIdRef.current = session.user.id
       } catch (err) {

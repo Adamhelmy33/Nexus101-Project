@@ -8,7 +8,9 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import Logo from '../components/Logo'
 import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor } from '../data/programmes'
+import { UH_SUBJECTS } from '../data/constants'
 import { checkGmail, normalisePhone } from '../lib/validate'
+import { newsSignup } from '../lib/news'
 
 const INITIAL_FORM = {
   email: '',
@@ -26,12 +28,28 @@ const INITIAL_FORM = {
   acceptedPolicies: false,
 }
 
+/* What the visitor was opening when we asked for an account, in their words. */
+function placeName(path) {
+  const [, area, , subject, track] = (path || '').split(/[?#]/)[0].split('/')
+  if (area !== 'store') return area === 'module' ? 'this module' : null
+  const s = UH_SUBJECTS.find(x => x.id === subject)
+  const t = s?.tracks.find(x => x.id === track)
+  return s ? (t ? `${s.label} ${t.label}` : s.label) : null
+}
+
+/* Has anyone signed in on this device before? First-time visitors start on "Create Account". */
+const KNOWN_KEY = 'nexus-has-account'
+const knownDevice = () => { try { return localStorage.getItem(KNOWN_KEY) === '1' } catch { return false } }
+
 export default function Login() {
   const location = useLocation()
   // Students sent here from the GPA calculator see a short note and land back on it afterwards.
   const fromState = location.state?.from
   const fromGpa = typeof fromState === 'string' && fromState.startsWith('/gpa-calculator')
-  const [mode, setMode] = useState(location.state?.mode === 'register' ? 'register' : 'login') // 'login' | 'register'
+  const [mode, setMode] = useState(() => (
+    location.state?.mode === 'register' || (fromState && !knownDevice()) ? 'register' : 'login'
+  )) // 'login' | 'register'
+  const place = typeof fromState === 'string' ? placeName(fromState) : null
   const [form, setForm] = useState(INITIAL_FORM)
   const [error, setError] = useState('')
   const [showPw, setShowPw] = useState(false)
@@ -188,10 +206,12 @@ export default function Login() {
     }
 
     try { sessionStorage.removeItem('nexus-return-to') } catch { /* ignore */ }
+    try { localStorage.setItem(KNOWN_KEY, '1') } catch { /* ignore */ }
+    if (mode === 'register') newsSignup()
 
     // Admin → admin dashboard, everyone else → wherever they came from
     // A new student with no page to return to lands on their own level's store page.
-    const ownLevel = mode === 'register' && !fromState && !savedReturn
+    const ownLevel = mode === 'register' && (!fromState || fromState === '/store') && !savedReturn
       ? storePathFor(form.programme, form.level)
       : null
     if (res.user.isAdmin) navigate('/admin-nexus', { replace: true })
@@ -263,6 +283,20 @@ export default function Login() {
               {typeof fromState === 'string' && fromState.startsWith('/book/') && (
                 <div className="mb-5 p-3 rounded-xl text-sm" style={{ background: '#eff6ff', color: '#1e3a8a', border: '1px solid #bfdbfe' }}>
                   Sign in to finish your booking. Your cart is saved.
+                </div>
+              )}
+              {place && (
+                <div className="mb-5 p-3 rounded-xl text-sm" style={{ background: '#eff6ff', color: '#1e3a8a', border: '1px solid #bfdbfe' }}>
+                  {mode === 'login' ? (
+                    <>
+                      Sign in to open <strong>{place}</strong>. First time here?{' '}
+                      <button type="button" onClick={() => { setMode('register'); setError('') }} className="font-semibold underline">Create a free account</button>.
+                    </>
+                  ) : (
+                    <>Create a free account and <strong>{place}</strong> opens straight away. Have one already?{' '}
+                      <button type="button" onClick={() => { setMode('login'); setError('') }} className="font-semibold underline">Sign in</button>.
+                    </>
+                  )}
                 </div>
               )}
               {fromGpa && (

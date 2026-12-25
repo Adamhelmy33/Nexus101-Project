@@ -182,3 +182,9 @@ code, pre, .font-mono {
 
 /* ── Utilities ───────────────────────────────── */
 .text-balance { text-wrap: balance; }
+
+/* ── Home page news ──────────────────────────── */
+.news-track { scrollbar-width: none; }
+.news-track::-webkit-scrollbar { display: none; }
+@keyframes news-drift { from { transform: scale(1); } to { transform: scale(1.09) translateY(-1.5%); } }
+.news-drift { animation: news-drift 14s ease-in-out infinite alternate; }

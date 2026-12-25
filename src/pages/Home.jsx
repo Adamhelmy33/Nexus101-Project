@@ -8,7 +8,10 @@ import {
 import Avatar from '../components/Avatar'
 import WhatsAppTutorButton from '../components/WhatsAppTutorButton'
 import { FOUNDERS, STATS, UH_SUBJECTS } from '../data/constants'
+import NewsCarousel, { NewsBar } from '../components/NewsCarousel'
+import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useCatalog'
+import { forStudent, loadNews } from '../lib/news'
 import { supabase } from '../lib/supabase'
 
 /* A calmer home page: one message per section, one accent colour,
@@ -68,6 +71,17 @@ const OFFER = [
 export default function Home() {
   const { instructors, loading } = useCatalog()
   const founder = FOUNDERS[0]
+  const { user } = useAuth()
+
+  // null while loading, so the hero keeps the card's space and nothing jumps.
+  const [allNews, setAllNews] = useState(null)
+  useEffect(() => {
+    let alive = true
+    loadNews().then(n => { if (alive) setAllNews(n) })
+    return () => { alive = false }
+  }, [])
+  const news = allNews && forStudent(allNews, user)
+  const withNews = !news || news.length > 0
 
   // Show the years the admin portal has switched on in the store (all of them if that can't be read).
   const [hidden, setHidden] = useState(() => new Set())
@@ -89,21 +103,31 @@ export default function Home() {
       <section className="relative overflow-hidden" style={{ background: 'linear-gradient(160deg, #0a1628 0%, #0d2552 100%)' }}>
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: 'radial-gradient(60% 50% at 50% 0%, rgba(26,111,212,0.25), transparent 70%)' }} />
-        <div className="relative max-w-5xl mx-auto px-5 sm:px-6 pt-32 pb-20 sm:pt-40 sm:pb-28 text-center">
+        {/* The menu floats over the hero; the news line sits right under it. */}
+        <div className="relative pt-20 min-h-[124px]"><NewsBar item={news?.[0]} /></div>
+        <div className={`relative mx-auto px-5 sm:px-6 pt-6 pb-16 sm:pt-12 sm:pb-24 ${withNews
+          ? 'max-w-7xl grid gap-10 lg:gap-14 items-center lg:grid-cols-2 text-center lg:text-left'
+          : 'max-w-5xl text-center'}`}>
+          {withNews && (
+            <div className="min-w-0 lg:order-2">
+              {news ? <NewsCarousel key={news.map(n => n.id).join()} items={news} /> : <div className="rounded-3xl bg-white/5 min-h-[420px]" aria-hidden="true" />}
+            </div>
+          )}
+          <div className="min-w-0">
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
             className="font-bold text-white mb-6 text-balance"
-            style={{ fontFamily: 'Playfair Display, serif', fontSize: 'clamp(2.1rem, 6vw, 4rem)', lineHeight: 1.12 }}>
+            style={{ fontFamily: 'Playfair Display, serif', fontSize: withNews ? 'clamp(2.1rem, 4.6vw, 3.6rem)' : 'clamp(2.1rem, 6vw, 4rem)', lineHeight: 1.12 }}>
             Pass your university modules.<br />
             <span style={{ color: '#f0a500' }}>Excel in your exams.</span>
           </motion.h1>
 
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.6 }}
-            className="text-white/70 max-w-2xl mx-auto mb-10 leading-relaxed" style={{ fontSize: 'clamp(1rem, 2.3vw, 1.2rem)' }}>
+            className={`text-white/70 max-w-2xl mb-8 leading-relaxed mx-auto ${withNews ? 'lg:mx-0' : ''}`} style={{ fontSize: 'clamp(1rem, 2.3vw, 1.2rem)' }}>
             Focused revision packages for University of Hertfordshire modules, built around what your exam tests.
           </motion.p>
 
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.6 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            className={`flex flex-col sm:flex-row items-center justify-center gap-3 ${withNews ? 'lg:justify-start' : ''}`}>
             <Link to="/store" className="btn-accent text-base px-7 py-3.5 w-full sm:w-auto justify-center">
               <ShoppingCart className="w-4 h-4" /> Browse modules
             </Link>
@@ -111,11 +135,12 @@ export default function Home() {
           </motion.div>
 
           <motion.ul initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.6 }}
-            className="mt-12 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-white/60">
+            className={`mt-10 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-white/60 ${withNews ? 'lg:justify-start' : ''}`}>
             <li><span className="text-white font-semibold">{PROOF[0].value}</span> {PROOF[0].label}</li>
             <li><span className="text-white font-semibold">{PROOF[2].value}</span> {PROOF[2].label}</li>
             <li><span className="text-white font-semibold">{PROOF[3].value}</span> {PROOF[3].label}</li>
           </motion.ul>
+          </div>
         </div>
       </section>
 
