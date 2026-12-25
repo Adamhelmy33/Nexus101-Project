@@ -14,6 +14,10 @@ export function compose({ kind, to_name, payload, stop_token }) {
     items = mods.map(m => m.title)
     button = 'Open the website'
     href = levels.size === 1 ? `${SITE}/store/uh/${[...levels][0]}` : `${SITE}/store`
+  } else if (kind === 'announce') {
+    // Written for one launch and queued by hand: { subject, lines, items, button, path }
+    ;({ subject, lines, items, button } = payload)
+    href = SITE + payload.path
   } else {
     subject = 'Your Nexus 101 booking is not finished'
     lines = ['You picked these on the website, but the booking was never sent:']

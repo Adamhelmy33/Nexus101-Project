@@ -82,6 +82,14 @@ export const TABS = {
     ],
     after: ['method', 'from', 'receipt'],
   },
+  'physiotherapy/level-5': {
+    tab: 'Level 5 Physiotherapy',
+    before: ['time', 'name', 'email', 'phone'],
+    modules: [
+      m('uh-physio-cardio2-l5', 'Cardiorespiratory 2', SUB),
+    ],
+    after: ['method', 'from', 'receipt'],
+  },
 }
 
 export const PAYMENT_METHODS = ['Vodafone Cash', 'InstaPay']

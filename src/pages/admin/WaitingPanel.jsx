@@ -52,7 +52,7 @@ export default function WaitingPanel() {
         <div className="mt-6 pt-5 border-t border-gray-100 grid gap-3">
           <Toggle checked={set.notify_on} onChange={v => flip('notify_on', v)} label="Email students when a module they asked for is out" />
           <Toggle checked={set.reminders_on} onChange={v => flip('reminders_on', v)} label="Remind a student once, a day after they left a booking unfinished" />
-          <p className="text-sm text-gray-500">Latest emails: {count('release', 'sent')} about new modules, {count('reminder', 'sent')} reminders{failed ? `, ${log.filter(l => l.status === 'failed').length} failed (${failed.error || 'no reason given'})` : ''}.</p>
+          <p className="text-sm text-gray-500">Latest emails: {count('release', 'sent')} about new modules, {count('announce', 'sent')} announcements{count('announce', 'queued') ? ` (${count('announce', 'queued')} still to go)` : ''}, {count('reminder', 'sent')} reminders{failed ? `, ${log.filter(l => l.status === 'failed').length} failed (${failed.error || 'no reason given'})` : ''}.</p>
         </div>
       )}
     </Panel>
