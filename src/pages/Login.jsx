@@ -256,7 +256,7 @@ export default function Login() {
           </Link>
         </div>
 
-        <div style={{ background: "rgba(244,248,255,0.96)" }} className="glass-light rounded-3xl p-6 sm:p-8 shadow-2xl" style={{ border: '1px solid rgba(255,255,255,0.2)' }}>
+        <div className="glass-light rounded-3xl p-6 sm:p-8 shadow-2xl" style={{ background: 'rgba(244,248,255,0.96)', border: '1px solid rgba(255,255,255,0.2)' }}>
           {pending ? (
             <CodeStep email={pending.email} place={place} confirm={confirmEmail}
               onDone={user => enter(user, true)} onBack={() => { setPending(null); setError('') }} />
