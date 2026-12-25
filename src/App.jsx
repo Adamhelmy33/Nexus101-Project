@@ -38,6 +38,7 @@ function page(load) {
 const Store         = page(() => import('./pages/Store'))
 const Team          = page(() => import('./pages/Team'))
 const Contact       = page(() => import('./pages/Contact'))
+const StopEmails    = page(() => import('./pages/StopEmails'))
 const Login         = page(() => import('./pages/Login'))
 const Admin         = page(() => import('./pages/Admin'))
 const Legal         = page(() => import('./pages/Legal'))
@@ -93,6 +94,7 @@ export default function App() {
           <Route path="/"        element={<PageTransition><Home /></PageTransition>} />
           <Route path="/team"    element={<PageTransition><Team /></PageTransition>} />
           <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
+          <Route path="/stop-emails" element={<PageTransition><StopEmails /></PageTransition>} />
           <Route path="/login"   element={<PageTransition><Login /></PageTransition>} />
           <Route path="/privacy"       element={<PageTransition><Legal /></PageTransition>} />
           <Route path="/terms"         element={<PageTransition><Legal /></PageTransition>} />

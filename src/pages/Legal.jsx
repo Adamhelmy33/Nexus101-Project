@@ -19,7 +19,7 @@ const PAGES = {
         items: [
           'When you create an account: your name, Gmail address, password, WhatsApp number, your major and year, whether you studied with us before, your high school system and how you heard about Nexus 101. Your password is stored encrypted by our database provider and we never see it.',
           'When you use the site: the time you were last active, so our team can see who is online, and the modules you ordered.',
-          'When you put something in the cart while signed in, and when you check out: the modules you picked, the total, and your name, email and WhatsApp number from your account, so we can match your order. If you leave a booking unfinished, we may send you a WhatsApp message to offer help. Emptying your cart removes it from our list.',
+          'When you put something in the cart while signed in, and when you check out: the modules you picked, the total, and your name, email and WhatsApp number from your account, so we can match your order. If you leave a booking unfinished, we may send you a WhatsApp message or one email reminder to offer help. If you ask to be told when a module is out, we keep that choice and email you once when it is. Every such email has a link that stops them. Emptying your cart removes it from our list.',
           'When you book on the website: how you paid, the phone number or account name you paid from, and your payment receipt, so we can confirm the payment.',
           'When you contact us: the name, email, phone number and message you choose to send.',
           'When you open our course files in Google Drive: our team can see the view and download activity on those files.',

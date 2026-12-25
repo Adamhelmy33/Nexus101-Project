@@ -231,6 +231,39 @@ export async function resendCode(email) {
   } catch { return { ok: false, error: 'Network error. Please try again.' } }
 }
 
+/* ── Forgotten password ──
+   A code goes to the email; the code and the new password are sent together.
+   Supabase does not say whether the email has an account, and neither do we. */
+export async function sendResetCode(rawEmail) {
+  const check = checkGmail(rawEmail)
+  if (!check.ok) return { ok: false, error: check.error }
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(check.email)
+    if (!error) return { ok: true, email: check.email }
+    return { ok: false, error: /rate limit|security purposes|seconds/i.test(error.message || '') ? 'We sent one a moment ago. Wait a minute, then ask again.' : (error.message || 'Could not send the code.') }
+  } catch { return { ok: false, error: 'Network error. Please try again.' } }
+}
+/* A code works once, so after it is accepted only the password is tried again (codeUsed). */
+export async function resetPassword(email, code, password, codeUsed = false) {
+  try {
+    let user
+    if (!codeUsed) {
+      const { data, error } = await supabase.auth.verifyOtp({ email, token: String(code).replace(/\D/g, ''), type: 'recovery' })
+      if (error || !data?.user) return { ok: false, error: 'That code is wrong or has expired. Check it, or ask for a new one.' }
+      user = data.user
+    }
+    const { data, error } = await supabase.auth.updateUser({ password })
+    // Their old password typed again: it works, so let them in.
+    if (error && error.code !== 'same_password') return { ok: false, codeUsed: true, error: error.message || 'Could not save the password. Please try again.' }
+    const full = await loadUserWithProfile(data?.user || user || (await supabase.auth.getUser()).data.user)
+    pingActiveViewer(full.email)
+    return { ok: true, user: full }
+  } catch (err) {
+    console.warn('[auth] resetPassword threw:', err)
+    return { ok: false, error: 'Network error. Please try again.' }
+  }
+}
+
 /* ── Active viewers ──
    Each signed-in page records "last seen" in the database about once a minute
    while it is visible (touch_last_seen, migration 0032). The admin page counts

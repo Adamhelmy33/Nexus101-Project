@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FolderOpen, PlayCircle, MessageCircle, Mail } from 'lucide-react'
+import { ArrowRight, FolderOpen, PlayCircle, MessageCircle, Mail } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
-import { WHATSAPP_NUMBER } from '../data/constants'
+import { UH_SUBJECTS, WHATSAPP_NUMBER } from '../data/constants'
+import { isRealLink } from '../data/levelAnnouncements'
+import { audienceOf, forStudent, loadNews } from '../lib/news'
 import InviteCard from '../components/InviteCard'
+import MajorScene from '../components/MajorScene'
+import NotifyList from '../components/NotifyList'
+import { NewsLink } from '../components/NewsCarousel'
 
 const driveUrl = (r) => r.is_file
   ? `https://drive.google.com/file/d/${r.drive_id}/view`
@@ -16,7 +21,35 @@ const emailKey = (e = '') => {
   return /^(gmail|googlemail)\.com$/.test(host || '') ? `${name.split('+')[0].replaceAll('.', '')}@gmail.com` : e.trim().toLowerCase()
 }
 
-/* The folders this student was given in Google Drive (table student_access,
+/* News and free revisions for this student's own major and year. */
+function useNewForMe(user) {
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    let alive = true
+    const { majorSubject: subject, majorLevel: level } = user
+    Promise.all([
+      loadNews(),
+      subject && level
+        ? supabase.from('level_free_revisions').select('id, title, href').eq('subject', subject).eq('study_level', level).eq('published', true).order('position').then(r => r.data || [], () => [])
+        : [],
+    ]).then(([news, free]) => {
+      if (!alive) return
+      const here = `/store/uh/${subject}/${level}`
+      const mine = forStudent(news, user).filter(n => !n.fallback && (!n.subject || (n.subject === subject && (!n.study_level || n.study_level === level)))
+        // The free videos themselves are listed right below, so news that only leads to them is left out.
+        && !(free.length && n.href === here))
+      setItems([
+        ...mine,
+        ...free.filter(r => isRealLink(r.href)).map(r => ({ id: r.id, fallback: true, href: r.href, title: r.title.split('|')[0].trim(), body: 'Free revision', button_label: 'Watch' })),
+      ])
+    })
+    return () => { alive = false }
+  }, [user])
+  return items
+}
+
+/* The student's own page: what is new for them, their modules, and what is coming.
+   The folders this student was given in Google Drive (table student_access,
    filled by Make.com when a payment is verified). Drive itself checks the
    Google account, so the page repeats which email to open the folders with. */
 export default function MyModules() {
@@ -25,6 +58,11 @@ export default function MyModules() {
   const [contacts, setContacts] = useState([])
   const [waiting, setWaiting] = useState([])
   const [state, setState] = useState('loading')   // loading | ready | error
+  const fresh = useNewForMe(user)
+  const head = useRef(null)
+  const subject = UH_SUBJECTS.find(s => s.id === user?.majorSubject)
+  const track = subject?.tracks.find(t => t.id === user?.majorLevel)
+  const first = (user?.name || '').trim().split(/\s+/)[0]
 
   const load = useCallback(async () => {
     setState('loading')
@@ -49,14 +87,35 @@ export default function MyModules() {
 
   return (
     <div className="min-h-screen" style={{ background: '#f8faff' }}>
-      <div className="pt-28 pb-10" style={{ background: 'linear-gradient(135deg, #0a1628 0%, #003380 60%, #0047AB 100%)' }}>
-        <div className="max-w-3xl mx-auto px-4">
-          <h1 className="text-3xl sm:text-4xl font-bold text-white">My modules</h1>
-          <p className="text-white/75 mt-2">Everything you booked, in one place.</p>
+      <div ref={head} className="relative overflow-hidden pt-32 pb-14" style={{ background: 'linear-gradient(160deg, #0a1628, #0d2552)' }}>
+        <MajorScene major={subject?.id || 'engineering'} tapOn={head} />
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(90deg, rgba(10,22,40,0.88) 25%, rgba(10,22,40,0.25))' }} />
+        <div className="relative max-w-3xl mx-auto px-4">
+          <h1 className="text-4xl sm:text-5xl font-bold text-white" style={{ fontFamily: 'Playfair Display, serif' }}>{first ? `Hi ${first}` : 'My modules'}</h1>
+          <p className="text-white/85 mt-3 text-lg">{track ? `${subject.label}, ${track.label}. ` : ''}Your modules and what's new, in one place.</p>
         </div>
       </div>
 
       <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
+        {fresh.length > 0 && (
+          <section className="bg-white rounded-2xl p-5 sm:p-6 border border-gray-100 shadow-sm">
+            <h2 className="text-xl font-bold text-gray-900 mb-3" style={{ fontFamily: 'Playfair Display, serif' }}>New for you</h2>
+            <ul className="space-y-2">
+              {fresh.map(n => (
+                <li key={n.id}>
+                  <NewsLink item={n} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 rounded-xl px-4 py-3 transition-colors hover:brightness-95" style={{ background: '#fff6df' }}>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold text-gray-900 leading-snug">{n.title}</span>
+                      <span className="block text-sm text-gray-700 mt-0.5">{n.body || audienceOf(n)}</span>
+                    </span>
+                    <span className="text-sm font-semibold inline-flex items-center gap-1 whitespace-nowrap" style={{ color: '#7a4f00' }}>{n.button_label} <ArrowRight className="w-4 h-4" aria-hidden="true" /></span>
+                  </NewsLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {state === 'loading' && <p className="text-gray-500 py-10 text-center">Loading your modules…</p>}
 
         {state === 'error' && (
@@ -114,6 +173,8 @@ export default function MyModules() {
             <Link to="/store" className="btn-primary">Browse modules</Link>
           </div>
         )}
+
+        {track && <NotifyList subject={subject.id} level={track.id} title="Tell me when it's out" />}
 
         {state === 'ready' && <InviteCard />}
 

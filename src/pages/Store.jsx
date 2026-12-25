@@ -13,6 +13,7 @@ import CartToggle from '../components/CartToggle'
 import { useDiscounts, priceFor } from '../lib/discounts'
 import Price from '../components/Price'
 import MajorScene from '../components/MajorScene'
+import NotifyList from '../components/NotifyList'
 import { useCatalog } from '../hooks/useCatalog'
 import { UH_SUBJECTS } from '../data/constants'
 import WhatsAppGroupPopup from '../components/WhatsAppGroupPopup'
@@ -1055,6 +1056,7 @@ export default function Store() {
                 {freeRevisions.map(r => <FreeRevisionCard key={r.href} revision={r} />)}
               </div>
             )}
+            {onlyFree && <div className="max-w-3xl mx-auto"><NotifyList subject={currentSubject.id} level={currentTrack.id} title="Hear about paid modules first" /></div>}
 
             {!onlyFree && (<>
             {/* Header row: Search bar & Tab navigation */}
@@ -1150,39 +1152,14 @@ export default function Store() {
                       ))}
                     </motion.div>
                   ) : (
-                    /* Empty state for individual modules */
-                    <motion.div key="empty" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                      <div className="rounded-3xl overflow-hidden" style={{ border: '1px solid #e2ecf9' }}>
-                        <div className="h-2"
-                          style={{ background: `linear-gradient(90deg, ${currentSubject.gradientFrom}, ${currentSubject.gradientTo})` }}
-                        />
-                        <div className="py-20 px-6 text-center bg-white">
-                          <div className="text-7xl mb-6 select-none">🛠️</div>
-                          <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3"
-                            style={{ fontFamily: 'Playfair Display, serif' }}>
-                            Modules coming soon
-                          </h2>
-                          <p className="text-gray-500 text-lg mb-2">
-                            <span className="font-semibold" style={{ color: currentSubject.gradientFrom }}>
-                              {currentSubject.label}
-                            </span>
-                            {' '}—{' '}
-                            <span className="font-semibold text-gray-700">{currentTrack.label}</span>
-                          </p>
-                          <p className="text-sm text-gray-400 max-w-sm mx-auto mb-8 leading-relaxed">
-                            We're building this track right now. Reach out on WhatsApp to be notified when it launches.
-                          </p>
-                          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                            <a href="https://wa.me/201223262295" target="_blank" rel="noopener noreferrer"
-                              className="btn-accent">
-                              Notify me on WhatsApp
-                            </a>
-                            <Link to="/store" className="btn-outline">
-                              Back to subjects
-                            </Link>
-                          </div>
-                        </div>
-                      </div>
+                    /* Nothing here yet: let the student ask to be told. */
+                    <motion.div key="empty" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="max-w-3xl mx-auto">
+                      {search
+                        ? <p className="text-center text-gray-600 py-12">No module here matches "{search}".</p>
+                        : (<>
+                          <p className="text-center text-gray-600 mb-6">Nothing is on sale for {currentSubject.label} {currentTrack.label} right now.</p>
+                          <NotifyList subject={currentSubject.id} level={currentTrack.id} title="Tell me when it's out" />
+                        </>)}
                     </motion.div>
                   )}
                 </motion.div>

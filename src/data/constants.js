@@ -680,5 +680,5 @@ export const STATS = [
 /* ── Contact ──────────────────────────────────── */
 export const WHATSAPP_NUMBER = '201223262295'   // ← change to your real number
 export const WHATSAPP_TUTOR_NUMBER = '201223262295'   // ← can be the same or a separate tutor line
-export const SUPPORT_EMAIL = 'mathsphys101@gmail.com'
+export const SUPPORT_EMAIL = 'nexus101uh@gmail.com'
 

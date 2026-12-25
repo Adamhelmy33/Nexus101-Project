@@ -223,3 +223,11 @@ New students type a code emailed to them (`CodeStep` in `Login.jsx`, `confirmEma
 ## Motion
 
 `src/lib/scenes.js` draws each major's moving picture on a canvas (circuit, nerve cells, molecules); `MajorScene.jsx` places one in any `position: relative` box (home hero, course cards, store). `StudentRoad.jsx` is the home page scroll story. Scenes stop off screen and stay still for visitors who ask for reduced motion.
+
+## Forgotten password
+
+`ResetStep` in `Login.jsx`, `sendResetCode()` / `resetPassword()` in `auth.js`. Email text: `supabase/templates/reset-password.html` (Supabase → Authentication → Emails → Reset password); it must show `{{ .Token }}`.
+
+## Emails to students
+
+Migration 0049 and the `send-emails` edge function. `module_interest` holds who asked to hear about a module (`NotifyList.jsx`, on the store and My modules); `claim_emails()` picks what is due: release notices 30 minutes after a module is published, and one reminder for a cart left a day. pg_cron calls the function every 15 minutes. Switches and counts: admin portal → Bookings → Waiting for a module. The Gmail app password is the edge function secret `GMAIL_APP_PASSWORD`.

@@ -11,7 +11,7 @@ import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor } from '.
 import { UH_SUBJECTS } from '../data/constants'
 import { checkGmail, normalisePhone } from '../lib/validate'
 import { newsSignup } from '../lib/news'
-import { resendCode } from '../lib/auth'
+import { resendCode, sendResetCode } from '../lib/auth'
 
 const INITIAL_FORM = {
   email: '',
@@ -59,13 +59,15 @@ export default function Login() {
   // The address waiting for its emailed code, and whether it is a new account.
   const [pending, setPending] = useState(null)
 
-  const { login, register, confirmEmail } = useAuth()
+  const [forgot, setForgot] = useState(false)
+
+  const { login, register, confirmEmail, resetPassword } = useAuth()
   const navigate = useNavigate()
   // If they have to confirm their email first, remember the calculator for their next sign-in.
   let savedReturn = null
   try { savedReturn = sessionStorage.getItem('nexus-return-to') } catch { /* storage blocked */ }
   if (fromGpa) { try { sessionStorage.setItem('nexus-return-to', fromState) } catch { /* ignore */ } }
-  const redirectTo = fromState || savedReturn || '/store'
+  const redirectTo = fromState || savedReturn || '/my-modules'
 
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setError('') }
 
@@ -221,7 +223,7 @@ export default function Login() {
 
     // Admin → admin dashboard, everyone else → wherever they came from
     // A new student with no page to return to lands on their own level's store page.
-    const ownLevel = isNew && (!fromState || fromState === '/store') && !savedReturn
+    const ownLevel = isNew && (!fromState || fromState === '/store' || fromState === '/my-modules') && !savedReturn
       ? storePathFor(form.programme, form.level)
       : null
     if (user.isAdmin) navigate('/admin-nexus', { replace: true })
@@ -258,6 +260,8 @@ export default function Login() {
           {pending ? (
             <CodeStep email={pending.email} place={place} confirm={confirmEmail}
               onDone={user => enter(user, true)} onBack={() => { setPending(null); setError('') }} />
+          ) : forgot ? (
+            <ResetStep start={form.email} reset={resetPassword} onDone={user => enter(user, false)} onBack={() => { setForgot(false); setError('') }} />
           ) : (<>
           {/* Mode tabs */}
           <div className="flex p-1 rounded-xl mb-6" style={{ background: '#f1f5f9' }}>
@@ -499,6 +503,10 @@ export default function Login() {
                   </div>
                 )}
 
+                {mode === 'login' && (
+                  <button type="button" onClick={() => setForgot(true)} className="self-start py-1 text-sm font-semibold text-primary">Forgot your password?</button>
+                )}
+
                 <button type="submit" disabled={busy} className="btn-primary justify-center mt-2 disabled:opacity-60">
                   {busy ? 'Please wait…' : (mode === 'login' ? 'Sign In' : 'Create Account')}
                   <ArrowRight className="w-4 h-4" />
@@ -574,6 +582,98 @@ function CodeStep({ email, place, confirm, onDone, onBack }) {
           {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
         </button>
         <button type="button" onClick={onBack} className="py-2 text-sm font-semibold text-primary">Wrong email? Change it</button>
+      </div>
+    </form>
+  )
+}
+
+/* Forgotten password: ask for the email, then take the code and a new password together. */
+function ResetStep({ start, reset, onDone, onBack }) {
+  const [email, setEmail] = useState(start || '')
+  const [sentTo, setSentTo] = useState(null)
+  const [code, setCode] = useState('')
+  const [codeUsed, setCodeUsed] = useState(false)
+  const [password, setPassword] = useState('')
+  const [show, setShow] = useState(false)
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [wait, setWait] = useState(0)
+  useEffect(() => {
+    if (!wait) return
+    const id = setTimeout(() => setWait(wait - 1), 1000)
+    return () => clearTimeout(id)
+  }, [wait])
+
+  const send = async (to, again) => {
+    setBusy(true); setError(''); setNote('')
+    const res = await sendResetCode(to)
+    setBusy(false)
+    if (!res.ok) { setError(res.error); return }
+    setSentTo(res.email); setWait(60)
+    if (again) setNote('A new code is on its way.')
+  }
+  const submit = async (e) => {
+    e.preventDefault()
+    if (!sentTo) { send(email); return }
+    if (!codeUsed && code.length < 6) { setError('Type the whole code from the email.'); return }
+    if (password.length < 8) { setError('Password must be at least 8 characters.'); return }
+    setBusy(true); setError(''); setNote('')
+    const res = await reset(sentTo, code, password, codeUsed)
+    setBusy(false)
+    if (res.ok) { onDone(res.user); return }
+    if (res.codeUsed) setCodeUsed(true)
+    setError(res.error)
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>{sentTo ? 'Choose a new password' : 'Forgot your password?'}</h1>
+        <p className="text-sm text-gray-600 leading-relaxed">
+          {sentTo ? <>If <strong className="text-gray-900 break-all">{sentTo}</strong> has an account, a code is in its inbox now.</> : 'Type the Gmail address of your account and we will send you a code.'}
+        </p>
+      </div>
+      {!sentTo && (
+        <Field icon={Mail} label="Email address">
+          <input id="reset-email" type="email" autoComplete="email" autoFocus value={email} onChange={e => { setEmail(e.target.value); setError('') }} placeholder="you@gmail.com" className={inputClass} />
+        </Field>
+      )}
+      {sentTo && !codeUsed && (
+        <Field icon={Mail} label="Code">
+          <input id="reset-code" value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 10)); setError('') }}
+            inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="12345678"
+            className={inputClass + ' !text-2xl tracking-[0.35em] text-center font-semibold'} />
+        </Field>
+      )}
+      {sentTo && (
+        <Field icon={Lock} label="New password">
+          <div className="relative">
+            <input id="reset-password" type={show ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={e => { setPassword(e.target.value); setError('') }}
+              placeholder="At least 8 characters" className={inputClass + ' pr-12'} />
+            <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-gray-500">
+              {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </Field>
+      )}
+      {error && (
+        <div role="alert" className="flex items-start gap-2 p-3 rounded-xl text-sm" style={{ background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' }}>
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> {error}
+        </div>
+      )}
+      {note && <p role="status" className="text-sm text-emerald-700">{note}</p>}
+      <button type="submit" disabled={busy} className="btn-primary justify-center disabled:opacity-60">
+        {busy ? 'One moment…' : sentTo ? 'Save and sign in' : 'Send me a code'} <ArrowRight className="w-4 h-4" />
+      </button>
+      {sentTo && <p className="text-sm text-gray-600">Can't find it? Look in Spam and Promotions.</p>}
+      <div className="flex flex-wrap justify-between gap-x-4">
+        {sentTo && !codeUsed && (
+          <button type="button" onClick={() => send(sentTo, true)} disabled={wait > 0 || busy} className="py-2 text-sm font-semibold text-primary disabled:text-gray-500">
+            {wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'}
+          </button>
+        )}
+        <button type="button" onClick={onBack} className="py-2 text-sm font-semibold text-primary">Back to sign in</button>
       </div>
     </form>
   )

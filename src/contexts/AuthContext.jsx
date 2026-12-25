@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
 import {
-  login as doLogin, logout as doLogout, register as doRegister, confirmEmail as doConfirm,
+  login as doLogin, logout as doLogout, register as doRegister, confirmEmail as doConfirm, resetPassword as doReset,
   pingActiveViewer,
 } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -166,6 +166,15 @@ export function AuthProvider({ children }) {
     return res
   }, [])
 
+  const resetPassword = useCallback(async (...args) => {
+    const res = await doReset(...args)
+    if (res.ok) {
+      setUser(res.user)
+      hydratedIdRef.current = res.user.id
+    }
+    return res
+  }, [])
+
   const logout = useCallback(async () => {
     await doLogout()
     setUser(null)
@@ -188,7 +197,7 @@ export function AuthProvider({ children }) {
     user, ready,
     isLoggedIn: !!user,
     isAdmin:    !!user?.isAdmin,
-    login, register, confirmEmail, logout, refreshUser,
+    login, register, confirmEmail, resetPassword, logout, refreshUser,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
