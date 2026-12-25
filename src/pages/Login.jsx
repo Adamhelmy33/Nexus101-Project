@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -7,7 +7,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import Logo from '../components/Logo'
-import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor } from '../data/programmes'
+import { PageScene } from '../components/PageScene'
+import { SCHOOLS, PROGRAMMES, OTHER_PROGRAMME, levelsFor, storePathFor, nexusTrack } from '../data/programmes'
 import { UH_SUBJECTS } from '../data/constants'
 import { checkGmail, normalisePhone } from '../lib/validate'
 import { newsSignup } from '../lib/news'
@@ -52,6 +53,9 @@ export default function Login() {
   )) // 'login' | 'register'
   const place = typeof fromState === 'string' ? placeName(fromState) : null
   const [form, setForm] = useState(INITIAL_FORM)
+  const page = useRef(null)
+  // The picture behind the form follows the page they came for, then the major they pick.
+  const programmeMajor = nexusTrack(form.programme, form.level || 'level-4').subject || (/\/(engineering|physiotherapy|pharmacy)/.exec(typeof fromState === 'string' ? fromState : '')?.[1])
   const [error, setError] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -232,18 +236,14 @@ export default function Login() {
 
   return (
     <div
+      ref={page}
       className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden"
       style={{ background: 'linear-gradient(135deg, #0a1628 0%, #003380 60%, #0047AB 100%)' }}
     >
-      {/* decorative shapes */}
-      <div className="absolute inset-0 pointer-events-none opacity-30">
-        <div className="animate-float absolute top-20 right-20 w-72 h-72 rounded-full"
-             style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.15), transparent)' }} />
-        <div className="animate-float-rev absolute bottom-20 left-20 w-72 h-72 rounded-full"
-             style={{ background: 'radial-gradient(circle, rgba(240,165,0,0.15), transparent)' }} />
-      </div>
+      <PageScene major={programmeMajor} tapOn={page} shade="rgba(10,22,40,0.45)" />
 
       <motion.div
+        data-still
         initial={{ opacity: 0, y: 20, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -256,7 +256,7 @@ export default function Login() {
           </Link>
         </div>
 
-        <div className="glass-light rounded-3xl p-6 sm:p-8 shadow-2xl" style={{ border: '1px solid rgba(255,255,255,0.2)' }}>
+        <div style={{ background: "rgba(244,248,255,0.96)" }} className="glass-light rounded-3xl p-6 sm:p-8 shadow-2xl" style={{ border: '1px solid rgba(255,255,255,0.2)' }}>
           {pending ? (
             <CodeStep email={pending.email} place={place} confirm={confirmEmail}
               onDone={user => enter(user, true)} onBack={() => { setPending(null); setError('') }} />

@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { Mail, Phone, MapPin, FileText, ShieldCheck, RotateCcw } from 'lucide-react'
+import PageHead from '../components/PageScene'
 import { SUPPORT_EMAIL, WHATSAPP_NUMBER } from '../data/constants'
 
 /* Privacy policy, terms and refund policy.
@@ -196,17 +197,19 @@ export default function Legal() {
   const Icon = page.icon
 
   return (
-    <div className="min-h-screen pt-28 pb-20" style={{ background: '#f8faff' }}>
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+    <div className="min-h-screen pb-20" style={{ background: '#f8faff' }}>
+      <PageHead>
         <div className="flex items-center gap-3 mb-3">
           <span className="w-11 h-11 rounded-xl flex items-center justify-center text-white" style={{ background: '#0047AB' }}>
             <Icon className="w-5 h-5" />
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900" style={{ fontFamily: 'Playfair Display, serif' }}>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white" style={{ fontFamily: 'Playfair Display, serif' }}>
             {page.title}
           </h1>
         </div>
-        <p className="text-xs text-gray-400 mb-6">Last updated: {page.updated}</p>
+        <p className="text-xs text-white/75">Last updated: {page.updated}</p>
+      </PageHead>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
 
         <nav className="flex flex-wrap gap-2 mb-8" aria-label="Legal pages">
           {Object.entries(PAGES).map(([to, p]) => (

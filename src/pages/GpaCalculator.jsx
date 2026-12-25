@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
+import PageHead from '../components/PageScene'
 import { calculatorHash } from '../data/programmes'
 
 /*
@@ -121,7 +122,10 @@ export default function GpaCalculator() {
   }, [src])
 
   return (
-    <div className="pt-20 bg-white min-h-screen">
+    <div className="bg-white min-h-screen">
+      <PageHead className="pt-24 pb-5" width="max-w-6xl">
+        <p className="text-white text-xl sm:text-2xl font-bold" style={{ fontFamily: 'Playfair Display, serif' }}>Know your GPA before the results do</p>
+      </PageHead>
       {src ? (
         <iframe
           ref={frameRef}

@@ -222,7 +222,7 @@ New students type a code emailed to them (`CodeStep` in `Login.jsx`, `confirmEma
 
 ## Motion
 
-`src/lib/scenes.js` draws each major's moving picture on a canvas (circuit, nerve cells, molecules); `MajorScene.jsx` places one in any `position: relative` box (home hero, course cards, store). `StudentRoad.jsx` is the home page scroll story. Scenes stop off screen and stay still for visitors who ask for reduced motion.
+`PageScene.jsx` puts the same picture in the heading of every other page (module, booking, sign-in, contact, team, policies, GPA). `src/lib/scenes.js` draws each major's moving picture on a canvas (circuit, nerve cells, molecules); `MajorScene.jsx` places one in any `position: relative` box (home hero, course cards, store). `StudentRoad.jsx` is the home page scroll story. Scenes stop off screen and stay still for visitors who ask for reduced motion.
 
 ## Forgotten password
 

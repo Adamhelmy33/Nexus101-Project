@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CheckCircle2, Copy, ExternalLink, Loader2, Upload } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { Check, Copy, ExternalLink, Loader2, Upload } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { callBooking } from '../lib/booking'
@@ -8,6 +9,7 @@ import { useCart, groupByLevel, clearLevel } from '../lib/cart'
 import { normalisePhone } from '../lib/validate'
 import { UH_SUBJECTS, WHATSAPP_NUMBER } from '../data/constants'
 import Price from '../components/Price'
+import PageHead from '../components/PageScene'
 import InviteCard from '../components/InviteCard'
 import SuggestAdd from '../components/SuggestAdd'
 import { saveCart } from '../lib/cartSync'
@@ -18,12 +20,37 @@ const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', '
 const input = 'w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500'
 const egp = (n) => `${Number(n || 0).toLocaleString('en')} EGP`
 
+const rise = (delay = 0) => ({ initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: '-40px' }, transition: { duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] } })
+
+/* How far the booking is: a line that fills and a tick that pops as each part is finished. */
+function Progress({ steps }) {
+  const now = steps.findIndex(s => !s.ok)
+  const last = now < 0 ? steps.length - 1 : now
+  return (
+    <ol className="relative flex justify-between mt-6" aria-label="Booking steps">
+      <span className="absolute top-4 left-4 right-4 h-1 rounded-full bg-white/20" aria-hidden="true">
+        <motion.span className="block h-full rounded-full origin-left" style={{ background: '#f0a500' }} initial={false} animate={{ scaleX: last / (steps.length - 1) }} transition={{ type: 'spring', stiffness: 120, damping: 20 }} />
+      </span>
+      {steps.map((s, i) => (
+        <li key={s.label} className="relative flex flex-col items-center w-16 first:items-start last:items-end" aria-current={i === now ? 'step' : undefined}>
+          <motion.span key={String(s.ok)} initial={s.ok ? { scale: 0.4 } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 14 }}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold"
+            style={s.ok || i === now ? { background: '#f0a500', color: '#0a1628' } : { background: '#24406f', color: '#ffffff' }}>
+            {s.ok ? <Check className="w-5 h-5" strokeWidth={3} /> : i + 1}
+          </motion.span>
+          <span className="text-xs text-white mt-1.5 whitespace-nowrap">{s.label}<span className="sr-only">{s.ok ? ', done' : ''}</span></span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function Card({ title, children }) {
   return (
-    <section className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm space-y-4">
+    <motion.section {...rise()} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm space-y-4">
       <h2 className="text-lg font-bold text-gray-900">{title}</h2>
       {children}
-    </section>
+    </motion.section>
   )
 }
 
@@ -150,19 +177,28 @@ export default function Book() {
 
   const shell = (children) => (
     <div className="min-h-screen" style={{ background: '#f8faff' }}>
-      <div className="pt-28 pb-8" style={{ background: 'linear-gradient(135deg, #0a1628 0%, #003380 60%, #0047AB 100%)' }}>
-        <div className="max-w-2xl mx-auto px-4">
-          <h1 className="text-3xl font-bold text-white">{done ? 'Booking received' : 'Complete your booking'}</h1>
-          {label && <p className="text-white/75 mt-1">{label}</p>}
-        </div>
-      </div>
+      <PageHead key={done ? 'done' : 'form'} major={subject} cheer={!!done} width="max-w-2xl" className="pt-28 pb-8">
+        <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="text-3xl sm:text-4xl font-bold text-white" style={{ fontFamily: 'Playfair Display, serif' }}>{done ? 'Booking received' : 'Complete your booking'}</motion.h1>
+        {label && <p className="text-white/80 mt-1">{label}</p>}
+        {group && !done && (
+          <Progress steps={[
+            { label: 'Modules', ok: !!quote?.lines },
+            { label: 'Details', ok: normalisePhone(phone).ok },
+            { label: 'Payment', ok: !!method && from.trim().length >= 3 },
+            { label: 'Receipt', ok: !!file },
+          ]} />
+        )}
+      </PageHead>
       <div className="max-w-2xl mx-auto px-4 py-6 pb-28 space-y-5">{children}</div>
     </div>
   )
 
   if (done) return shell(
-    <section className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-      <CheckCircle2 className="w-10 h-10 text-emerald-600 mb-3" />
+    <motion.section {...rise()} className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+      <svg viewBox="0 0 52 52" className="w-16 h-16 mb-3" fill="none" stroke="#059669" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <motion.circle cx="26" cy="26" r="23" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: 'easeOut' }} />
+        <motion.path d="M15 27l8 8 15-17" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4, delay: 0.6, ease: 'easeOut' }} />
+      </svg>
       <p className="text-gray-900 font-semibold text-lg mb-1">We have your booking and receipt.</p>
       <p className="text-gray-600 mb-4">We check each payment by hand. Once yours is confirmed, we email <strong className="break-all">{user.email}</strong> and your folders open in My modules.</p>
       <ul className="text-sm text-gray-700 mb-5 space-y-1">
@@ -171,7 +207,7 @@ export default function Book() {
       </ul>
       <Link to="/my-modules" className="btn-primary">Go to My modules</Link>
       <div className="mt-6"><InviteCard /></div>
-    </section>,
+    </motion.section>,
   )
 
   if (!group) return shell(
@@ -199,7 +235,7 @@ export default function Book() {
             ))}
           </ul>
           <div className="flex justify-between items-baseline border-t border-gray-200 pt-3">
-            <span className="text-gray-600">Total to pay</span><Price price={quote.total} full={quote.full} className="text-2xl font-bold text-gray-900" />
+            <span className="text-gray-600">Total to pay</span><motion.span key={quote.total} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16 }}><Price price={quote.total} full={quote.full} className="text-2xl font-bold text-gray-900" /></motion.span>
           </div>
           <SuggestAdd group={group} />
           {(quote.codes || code) && (
@@ -243,7 +279,7 @@ export default function Book() {
           <p className="text-sm text-gray-700">Message us on <a className="text-primary font-semibold" href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">WhatsApp</a> for the payment number.</p>
         )}
         {chosen?.number && quote?.lines && (
-          <div className="rounded-xl p-4 space-y-2" style={{ background: '#fff6df' }}>
+          <motion.div key={method} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl p-4 space-y-2" style={{ background: '#fff6df' }}>
             <p className="text-sm text-gray-800">Transfer exactly <strong>{egp(quote.total)}</strong> to</p>
             <div className="flex items-center justify-between gap-3">
               <span className="text-xl font-bold text-gray-900">{chosen.number}</span>
@@ -253,7 +289,7 @@ export default function Book() {
             </div>
             {chosen.shown_as && <p className="text-sm text-gray-700">The name appears as {chosen.shown_as}</p>}
             {chosen.link && <a href={chosen.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary"><ExternalLink className="w-4 h-4" /> Open InstaPay</a>}
-          </div>
+          </motion.div>
         )}
         <Labelled label="Transfer phone number or account name" hint="The number or name you sent the money from.">
           <input className={input} value={from} onChange={e => setFrom(e.target.value)} maxLength={100} />

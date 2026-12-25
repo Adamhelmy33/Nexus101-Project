@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Mail, MapPin, MessageCircle, Send, AlertCircle,
   CheckCircle2, ChevronDown, Clock, Sparkles,
 } from 'lucide-react'
+import { PageScene } from '../components/PageScene'
 import { WHATSAPP_NUMBER, SUPPORT_EMAIL } from '../data/constants'
 
 const FAQS = [
@@ -27,6 +28,7 @@ const FAQS = [
 ]
 
 export default function Contact() {
+  const head = useRef(null)
   const [form, setForm] = useState({ name: '', email: '', phone: '', subject: '', message: '' })
   const [error, setError]     = useState('')
   const [sent, setSent]       = useState(false)
@@ -92,13 +94,12 @@ export default function Contact() {
   return (
     <div>
       {/* ── Hero ── */}
-      <div className="pt-36 sm:pt-28 pb-16 text-center relative overflow-hidden"
+      <div ref={head} className="pt-36 sm:pt-28 pb-16 text-center relative overflow-hidden"
            style={{ background: 'linear-gradient(135deg, #0a1628 0%, #003380 60%, #0047AB 100%)' }}>
-        <div className="absolute inset-0 opacity-5"
-             style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
+        <PageScene tapOn={head} shade="rgba(10,22,40,0.74)" />
         <div className="relative max-w-3xl mx-auto px-4">
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-                    className="text-primary-light font-semibold text-xs sm:text-sm uppercase tracking-widest mb-4">
+                    className="text-amber-300 font-semibold text-xs sm:text-sm uppercase tracking-widest mb-4">
             Talk to Us
           </motion.p>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
@@ -107,7 +108,7 @@ export default function Contact() {
             Get in Touch
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-                    className="text-white/65 text-base sm:text-lg px-2 sm:px-0">
+                    className="text-white/85 text-base sm:text-lg px-2 sm:px-0">
             Questions about a module, payment, or your university? We're here.
           </motion.p>
         </div>

@@ -11,6 +11,7 @@ import { usableMap, formAnswer } from '../lib/cart'
 import CartToggle from '../components/CartToggle'
 import { useDiscounts, priceFor } from '../lib/discounts'
 import Price from '../components/Price'
+import PageHead from '../components/PageScene'
 
 const ITEM_ICONS = { 'test-1': '📝', 'test-2': '📋', final: '🎯' }
 
@@ -115,40 +116,24 @@ export default function CourseDetail() {
   const cartFits      = (itemSlug) => cartOn && (!formMap || formAnswer(formMap, course.id, itemSlug) != null)
 
   return (
-    <div className="min-h-screen pt-24 pb-16" style={{ background: '#f8faff' }}>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        {/* Back */}
-        <Link
-          to={-1}
-          className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary transition-colors mb-8"
-        >
+    <div className="min-h-screen pb-16" style={{ background: '#f8faff' }}>
+      <PageHead major={course.subject} width="max-w-4xl" className="pt-28 pb-12">
+        <Link to={-1} className="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-white transition-colors mb-5">
           <ArrowLeft className="w-4 h-4" /> Back
         </Link>
-
-        {/* Course hero */}
-        <div
-          className="rounded-3xl overflow-hidden mb-8 shadow-lg"
-          style={{ background: `linear-gradient(135deg, ${course.gradientFrom}, ${course.gradientTo})` }}
-        >
-          <div className="px-8 py-10 relative">
-            <div className="absolute inset-0 opacity-10"
-              style={{
-                backgroundImage: 'radial-gradient(circle at 20% 30%, white 1px, transparent 1px)',
-                backgroundSize: '28px 28px',
-              }}
-            />
-            <div className="absolute -right-12 -top-12 w-52 h-52 rounded-full bg-white/10" />
-            <div className="relative z-10">
-              <span className="text-6xl select-none">{course.icon}</span>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mt-4 mb-2"
-                style={{ fontFamily: 'Playfair Display, serif' }}>
-                {course.title}
-              </h1>
-              <p className="text-white/70 text-sm">{course.subtitle}</p>
-            </div>
-          </div>
-        </div>
+        <motion.div variants={stagger} initial="hidden" animate="show">
+          <motion.span variants={fadeUp} className="block text-5xl select-none">{course.icon}</motion.span>
+          <motion.h1 variants={fadeUp} className="text-3xl sm:text-5xl font-bold text-white mt-3 mb-2 text-balance" style={{ fontFamily: 'Playfair Display, serif' }}>
+            {course.title}
+          </motion.h1>
+          <motion.p variants={fadeUp} className="text-white/75 text-sm">{course.subtitle}</motion.p>
+          {course.instructors?.length > 0 && (
+            <motion.p variants={fadeUp} className="text-white/90 text-sm mt-1">Taught by {course.instructors.map(i => i.name).join(' and ')}</motion.p>
+          )}
+          {course.description && <motion.p variants={fadeUp} className="text-white text-base sm:text-lg leading-relaxed mt-4 max-w-xl">{course.description}</motion.p>}
+        </motion.div>
+      </PageHead>
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
 
         {/* Bundle offer */}
         <AnimatePresence>
@@ -224,11 +209,11 @@ export default function CourseDetail() {
           )}
         </AnimatePresence>
 
-        {/* ── Free Revision card — hidden entirely for Engineering Level 4 ── */}
-        {!(course.subject === 'engineering' && course.studyLevel === 'level-4') && (
+        {/* ── Free revision, only when there is one to watch ── */}
+        {freeRevisionUrl && !(course.subject === 'engineering' && course.studyLevel === 'level-4') && (
           <motion.div variants={fadeUp} initial="hidden" animate="show" className="mb-6">
             <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-              <div className="flex items-center gap-5 p-6">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-5 p-5 sm:p-6">
                 {/* Icon */}
                 <div
                   className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 select-none"
@@ -238,8 +223,8 @@ export default function CourseDetail() {
                 </div>
 
                 {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5">
+                <div className="flex-1 min-w-[9rem]">
+                  <div className="flex flex-wrap items-center gap-2 mb-0.5">
                     <p className="font-bold text-gray-900 text-base">Free Revision Session</p>
                     <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-full bg-emerald-100 text-emerald-700">
                       Free
@@ -260,15 +245,7 @@ export default function CourseDetail() {
                     >
                       <PlayCircle className="w-4 h-4" /> Watch Free
                     </a>
-                  ) : (
-                    <button
-                      disabled
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shadow opacity-50 cursor-not-allowed"
-                      style={{ background: '#e5e7eb', color: '#6b7280' }}
-                    >
-                      <PlayCircle className="w-4 h-4" /> Coming soon
-                    </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -281,7 +258,7 @@ export default function CourseDetail() {
         {/* Item cards */}
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-900" style={{ fontFamily: 'Playfair Display, serif' }}>
-            {items.length === 1 ? 'Available Test' : `Individual Tests (${items.length})`}
+            {items.length === 1 ? 'Book this module' : `Individual Tests (${items.length})`}
           </h2>
           {showBundle && (
             <p className="text-xs text-gray-400">Or buy each test individually</p>
@@ -302,7 +279,7 @@ export default function CourseDetail() {
               return (
                 <motion.div key={item.id} variants={fadeUp}
                   className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
-                  <div className="flex items-center gap-5 p-6">
+                  <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-4 p-5 sm:p-6">
                     {/* Icon */}
                     <div
                       className="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0 select-none"
@@ -312,14 +289,13 @@ export default function CourseDetail() {
                     </div>
 
                     {/* Info */}
-                    <div className="flex-1 min-w-0">
+                    <div className="flex-1 min-w-[8rem]">
                       <p className="font-bold text-gray-900 text-base">{item.title}</p>
-                      <p className="text-xs text-gray-400 mt-0.5 capitalize">{item.slug.replace('-', ' ')}</p>
                     </div>
 
                     {/* Price + action */}
-                    <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-4 flex-shrink-0">
-                      <div className="text-right">
+                    <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 w-full sm:w-auto">
+                      <div className="sm:text-right text-lg">
                         <Price {...priceFor({ ...cartBase, itemId: item.id, itemTitle: item.title, price: Number(item.price_egp) }, discounts)} className="font-bold text-gray-900" />
                       </div>
                       {buyFormUrl && !cartFits(item.slug) ? (
