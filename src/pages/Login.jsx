@@ -121,8 +121,8 @@ export default function Login() {
         setBusy(false)
         return
       }
-      if (!form.password || form.password.length < 6) {
-        setError('Password must be at least 6 characters.')
+      if (!form.password || form.password.length < 8) {
+        setError('Password must be at least 8 characters.')
         setBusy(false)
         return
       }
@@ -374,7 +374,7 @@ export default function Login() {
                       type={showPw ? 'text' : 'password'}
                       value={form.password}
                       onChange={e => set('password', e.target.value)}
-                      placeholder={mode === 'register' ? 'At least 6 characters' : '••••••••'}
+                      placeholder={mode === 'register' ? 'At least 8 characters' : '••••••••'}
                       className={inputClass + ' pr-12'}
                       autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     />
@@ -556,7 +556,7 @@ function CodeStep({ email, place, confirm, onDone, onBack }) {
       </div>
       <Field icon={Mail} label="Code">
         <input id="email-code" value={code} onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 10)); setError('') }}
-          inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123456"
+          inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="12345678"
           className={inputClass + ' !text-2xl tracking-[0.35em] text-center font-semibold'} />
       </Field>
       {error && (

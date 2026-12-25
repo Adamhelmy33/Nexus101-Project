@@ -219,3 +219,7 @@ The following were intentionally removed from the codebase:
 ## Email confirmation at sign-up
 
 New students type a code emailed to them (`CodeStep` in `Login.jsx`, `confirmEmail()` / `resendCode()` in `auth.js`). `handle_new_user()` makes the `profiles` row only once the email is confirmed (migration 0048). The email text is `supabase/templates/confirm-signup.html`, pasted into Supabase → Authentication → Emails. The on/off switch is "Confirm email" in Supabase; keep it off unless custom SMTP works, or nobody can sign up.
+
+## Motion
+
+`src/lib/scenes.js` draws each major's moving picture on a canvas (circuit, nerve cells, molecules); `MajorScene.jsx` places one in any `position: relative` box (home hero, course cards, store). `StudentRoad.jsx` is the home page scroll story. Scenes stop off screen and stay still for visitors who ask for reduced motion.

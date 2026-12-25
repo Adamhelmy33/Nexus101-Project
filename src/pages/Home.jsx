@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -8,6 +8,9 @@ import {
 import Avatar from '../components/Avatar'
 import WhatsAppTutorButton from '../components/WhatsAppTutorButton'
 import { FOUNDERS, STATS, UH_SUBJECTS } from '../data/constants'
+import MajorScene from '../components/MajorScene'
+import StudentRoad from '../components/StudentRoad'
+import CountUp from '../components/CountUp'
 import NewsCarousel, { NewsBar } from '../components/NewsCarousel'
 import { useAuth } from '../contexts/AuthContext'
 import { useCatalog } from '../hooks/useCatalog'
@@ -83,6 +86,10 @@ export default function Home() {
   const news = allNews && forStudent(allNews, user)
   const withNews = !news || news.length > 0
 
+  // The hero moves with the student's own major, or with what the first news is about.
+  const hero = useRef(null)
+  const scene = [user?.majorSubject, news?.[0]?.subject].find(m => SUBJECT_ICONS[m]) || 'engineering'
+
   // Show the years the admin portal has switched on in the store (all of them if that can't be read).
   const [hidden, setHidden] = useState(() => new Set())
   useEffect(() => {
@@ -100,7 +107,9 @@ export default function Home() {
     <div className="bg-white">
 
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden" style={{ background: 'linear-gradient(160deg, #0a1628 0%, #0d2552 100%)' }}>
+      <section ref={hero} className="relative overflow-hidden" style={{ background: 'linear-gradient(160deg, #0a1628 0%, #0d2552 100%)' }}>
+        {news !== null && <MajorScene major={scene} tapOn={hero} />}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(90deg, rgba(10,22,40,0.82) 0%, rgba(10,22,40,0.62) 50%, rgba(10,22,40,0.15) 100%)' }} />
         <div className="absolute inset-0 pointer-events-none"
           style={{ background: 'radial-gradient(60% 50% at 50% 0%, rgba(26,111,212,0.25), transparent 70%)' }} />
         {/* The menu floats over the hero; the news line sits right under it. */}
@@ -152,10 +161,11 @@ export default function Home() {
             {subjects.map(s => {
               const Icon = SUBJECT_ICONS[s.id] || Cog
               return (
-                <Reveal key={s.id} className="rounded-2xl border border-gray-200 p-6 hover:border-primary/40 hover:shadow-lg transition-all bg-white">
-                  <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4" style={{ background: '#eef4ff', color: '#0047AB' }}>
-                    <Icon className="w-5 h-5" />
+                <Reveal key={s.id} className="rounded-2xl border border-gray-200 overflow-hidden hover:border-primary/40 hover:shadow-lg hover:-translate-y-1 transition-all bg-white">
+                  <div className="relative h-40" style={{ background: 'linear-gradient(160deg, #0a1628, #0d2552)' }}>
+                    {SUBJECT_ICONS[s.id] ? <MajorScene major={s.id} /> : <Icon className="absolute inset-0 m-auto w-10 h-10 text-white" />}
                   </div>
+                  <div className="p-6">
                   <h3 className="text-lg font-bold text-gray-900 mb-1">{s.label}</h3>
                   <p className="text-sm text-gray-500 mb-5 leading-relaxed">{s.description}</p>
                   {s.tracks.length > 0 ? (
@@ -172,12 +182,15 @@ export default function Home() {
                       See modules <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   )}
+                  </div>
                 </Reveal>
               )
             })}
           </div>
         </div>
       </section>
+
+      <StudentRoad />
 
       {/* ── What you get ── */}
       <section className="py-20 sm:py-24" style={{ background: '#f8faff' }}>
@@ -202,7 +215,7 @@ export default function Home() {
           <Reveal className="grid grid-cols-2 lg:grid-cols-3 gap-y-10 gap-x-6">
             {SEASON2.map(p => (
               <div key={p.label} className="border-l-2 pl-5" style={{ borderColor: '#0047AB' }}>
-                <p className="text-4xl sm:text-5xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>{p.value}</p>
+                <p className="text-4xl sm:text-5xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}><CountUp text={p.value} /></p>
                 <p className="text-sm text-gray-500">{p.label}</p>
               </div>
             ))}
@@ -217,7 +230,7 @@ export default function Home() {
           <Reveal className="grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-6">
             {PROOF.map(p => (
               <div key={p.label} className="border-l-2 pl-5" style={{ borderColor: '#0047AB' }}>
-                <p className="text-4xl sm:text-5xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}>{p.value}</p>
+                <p className="text-4xl sm:text-5xl font-bold text-gray-900 mb-1" style={{ fontFamily: 'Playfair Display, serif' }}><CountUp text={p.value} /></p>
                 <p className="text-sm text-gray-500">{p.label}</p>
               </div>
             ))}

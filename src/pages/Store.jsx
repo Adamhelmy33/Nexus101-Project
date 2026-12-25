@@ -12,23 +12,13 @@ import { usableMap, formAnswer, bundleFits } from '../lib/cart'
 import CartToggle from '../components/CartToggle'
 import { useDiscounts, priceFor } from '../lib/discounts'
 import Price from '../components/Price'
+import MajorScene from '../components/MajorScene'
 import { useCatalog } from '../hooks/useCatalog'
 import { UH_SUBJECTS } from '../data/constants'
 import WhatsAppGroupPopup from '../components/WhatsAppGroupPopup'
 import { LEVEL_EXTRAS, isRealLink } from '../data/levelAnnouncements'
 
-/* ─── Subject icon map ───────────────────────── */
-const SUBJECT_ICONS = {
-  engineering:   '⚙️',
-  physiotherapy: '🩺',
-  pharmacy:      '💊',
-}
-const TRACK_ICONS = {
-  'ifp':     '🎓',
-  'level-4': '📘',
-  'level-5': '📗',
-}
-
+/* ─── Entrance motion ────────────────────────── */
 const fadeUp = {
   hidden: { opacity: 0, y: 28 },
   show:   { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
@@ -78,18 +68,9 @@ function SubjectCard({ subject, uniId }) {
       >
         <div
           className="h-44 relative overflow-hidden flex flex-col items-center justify-center p-6"
-          style={{ background: `linear-gradient(135deg, ${subject.gradientFrom}, ${subject.gradientTo})` }}
+          style={{ background: 'linear-gradient(160deg, #0a1628, #0d2552)' }}
         >
-          <div className="absolute inset-0 opacity-15"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 30% 20%, white 1px, transparent 1px), radial-gradient(circle at 70% 80%, white 1px, transparent 1px)',
-              backgroundSize: '32px 32px',
-            }}
-          />
-          <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10" />
-          <div className="relative z-10 text-center">
-            <div className="text-6xl mb-2 select-none">{SUBJECT_ICONS[subject.id] ?? '📚'}</div>
-          </div>
+          <MajorScene major={subject.id} />
         </div>
         <div className="p-6">
           <h3 className="text-xl font-bold text-gray-900 mb-1 leading-tight" style={{ fontFamily: 'Playfair Display, serif' }}>
@@ -162,18 +143,11 @@ function TrackCard({ track, subject, uniId }) {
       >
         <div
           className="h-44 relative overflow-hidden flex flex-col items-center justify-center p-6"
-          style={{ background: `linear-gradient(135deg, ${subject.gradientFrom}, ${subject.gradientTo})` }}
+          style={{ background: 'linear-gradient(160deg, #0a1628, #0d2552)' }}
         >
-          <div className="absolute inset-0 opacity-15"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 30% 20%, white 1px, transparent 1px), radial-gradient(circle at 70% 80%, white 1px, transparent 1px)',
-              backgroundSize: '32px 32px',
-            }}
-          />
-          <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/10" />
+          <MajorScene major={subject.id} />
           <div className="relative z-10 text-center">
-            <div className="text-6xl mb-2 select-none">{TRACK_ICONS[track.id] ?? '📚'}</div>
-            <p className="text-white/80 text-xs font-mono tracking-widest uppercase">{track.label}</p>
+            <p className="text-white text-4xl font-bold" style={{ fontFamily: 'Playfair Display, serif', textShadow: '0 2px 18px #0a1628, 0 0 6px #0a1628' }}>{track.label}</p>
           </div>
         </div>
         <div className="p-6">
@@ -535,6 +509,7 @@ function FeaturedBundleCard({ bundle, componentsList, buyFormUrl, cartEntry, lis
      /store/:university/:subject/:track → module list
    ═══════════════════════════════════════════════ */
 export default function Store() {
+  const storeHero = useRef(null)
   const { university: uniParam, subject: subjectParam, track: trackParam } = useParams()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
@@ -828,8 +803,9 @@ export default function Store() {
     <div>
       {/* ── Hero ── */}
       <div
+        ref={storeHero}
         className="pt-36 sm:pt-28 pb-16 text-center relative overflow-hidden"
-        style={{ background: heroStyle }}
+        style={{ background: level === 'subjects' ? heroStyle : 'linear-gradient(160deg, #0a1628, #0d2552)' }}
       >
         <div className="absolute inset-0 opacity-5"
           style={{
@@ -837,6 +813,12 @@ export default function Store() {
             backgroundSize: '48px 48px',
           }}
         />
+        {level !== 'subjects' && currentSubject && (
+          <>
+            <MajorScene major={currentSubject.id} tapOn={storeHero} />
+            <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(75% 90% at 50% 60%, rgba(10,22,40,0.92) 35%, rgba(10,22,40,0.25))' }} />
+          </>
+        )}
         <div className="relative max-w-3xl mx-auto px-4">
           {level === 'subjects' ? (
             /* Top-level: fixed store hero */

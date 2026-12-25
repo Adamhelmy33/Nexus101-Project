@@ -129,8 +129,8 @@ export async function register(formData) {
   const emailCheck = checkGmail(rawEmail)
   if (!emailCheck.ok) return { ok: false, error: emailCheck.error }
   const email = emailCheck.email
-  if (password.length < 6)
-    return { ok: false, error: 'Password must be at least 6 characters.' }
+  if (password.length < 8)
+    return { ok: false, error: 'Password must be at least 8 characters.' }
   const phoneCheck = normalisePhone(whatsappNumber)
   if (!phoneCheck.ok) return { ok: false, error: phoneCheck.error }
   if (isReturningStudent === undefined || isReturningStudent === null || isReturningStudent === '')
